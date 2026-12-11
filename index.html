@@ -8,8 +8,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <!-- 載入 PeerJS WebRTC P2P 跨裝置連線函式庫（非同步載入，絕不阻塞頁面啟動） -->
-    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+    <!-- 載入 Firebase Realtime Database Compat SDK（支援 file:// 與 GitHub Pages 直接執行） -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
     <style>
         :root {
             --felt-dark: #07291f;
@@ -406,9 +407,20 @@
             <!-- 連線狀態徽章 -->
             <div class="flex justify-center mb-4">
                 <div id="connection-badge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900/90 border border-emerald-500/40 text-xs text-emerald-200 shadow">
-                    <span id="conn-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span id="conn-text">🟢 本地與 P2P 雙引擎就緒（免等待秒建立房間）</span>
+                    <span id="conn-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+                    <span id="conn-text">🟡 正在連接 Firebase 雲端伺服器...</span>
                 </div>
+            </div>
+
+            <!-- 斷線重連快捷橫幅（若偵測到上次未結束的雲端牌局） -->
+            <div id="reconnect-banner" class="hidden mb-4 bg-amber-500/15 border border-amber-400/60 rounded-2xl p-3 flex items-center justify-between gap-2">
+                <div class="text-xs text-amber-200">
+                    <div class="font-bold text-amber-300">🔄 偵測到上次進行中的雲端牌局</div>
+                    <div class="mt-0.5">房號：<span id="reconnect-room-code" class="font-num font-bold text-white tracking-wider">-----</span>（可一鍵無縫回到原座位）</div>
+                </div>
+                <button type="button" id="btn-reconnect-last" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs shadow transition shrink-0 cursor-pointer">
+                    重新連線 →
+                </button>
             </div>
 
             <!-- 步驟 A: 大廳入口 -->
@@ -447,11 +459,11 @@
                     <!-- 建立多人房間（本地優先 0ms 秒建） -->
                     <div class="bg-slate-900/75 border border-slate-700/80 rounded-2xl p-4 flex flex-col justify-between">
                         <div>
-                            <h3 class="font-bold text-base text-amber-300 mb-1">🌐 建立多人房間</h3>
-                            <p class="text-xs text-slate-300/80 mb-3">立即生成 5 碼房號進入等待室，可分享連結給不同手機好友或加入 AI 湊桌（最多 6 人）。</p>
+                            <h3 class="font-bold text-base text-amber-300 mb-1">☁️ 建立雲端多人房間</h3>
+                            <p class="text-xs text-slate-300/80 mb-3">建立專屬 5 碼雲端房間，支援跨手機即時對戰與任意玩家（含房主）斷線重連。</p>
                         </div>
                         <button type="button" id="btn-create-room" class="w-full py-2.5 px-4 rounded-xl bg-amber-500/25 hover:bg-amber-500/35 border border-amber-400/60 text-amber-200 font-bold text-sm transition transform active:scale-95 cursor-pointer">
-                            + 建立多人房間
+                            + 建立雲端多人房間
                         </button>
                     </div>
 
@@ -459,7 +471,7 @@
                     <div class="bg-slate-900/75 border border-slate-700/80 rounded-2xl p-4 flex flex-col justify-between">
                         <div>
                             <h3 class="font-bold text-base text-emerald-300 mb-1">🔗 加入好友牌桌</h3>
-                            <p class="text-xs text-slate-300/80 mb-2.5">輸入 5 位數房間代碼，支援跨手機 P2P 與同機多分頁同步。</p>
+                            <p class="text-xs text-slate-300/80 mb-2.5">輸入 5 位數房間代碼，支援不同手機、不同網路跨裝置即時同步。</p>
                             <input id="room-code-input" type="text" maxlength="6" placeholder="輸入房號 (如: 84920)"
                                 class="w-full px-3 py-2 mb-2.5 rounded-xl bg-slate-950 border border-slate-600 text-center font-num text-base tracking-widest uppercase text-white focus:outline-none focus:border-emerald-400">
                         </div>
@@ -556,15 +568,15 @@
     <div id="game-view" class="hidden flex-1 min-h-0 flex flex-col w-full h-full overflow-hidden">
         <!-- 頂部狀態列（手機緊湊優化） -->
         <header class="bg-slate-950/85 backdrop-blur-md border-b border-white/10 px-2 md:px-3 py-1 md:py-2 flex items-center justify-between gap-1 md:gap-2 z-30 shrink-0">
-            <!-- 左側：牌庫張數、規則與音效 -->
+                    <!-- 左側：牌庫張數、規則與音效 -->
             <div class="flex items-center gap-1 md:gap-2 shrink-0">
                 <div class="bg-slate-800/90 border border-slate-700 px-2 py-0.5 md:px-2.5 md:py-1 rounded-lg md:rounded-xl flex items-center gap-1" title="公用牌庫剩餘張數">
                     <span class="text-amber-400 text-xs md:text-sm">🀄</span>
                     <span class="text-xs text-slate-400 hidden sm:inline">牌庫</span>
                     <span id="deck-remaining" class="font-num font-bold text-sm md:text-base text-white">0</span>
                 </div>
-                <span id="game-net-badge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-lg bg-emerald-950/90 border border-emerald-500/40 text-[11px] font-bold text-emerald-300" title="連線狀態">
-                    👑 房主主機
+                <span id="game-net-badge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-lg bg-emerald-950/90 border border-emerald-500/40 text-[11px] font-bold text-emerald-300" title="雲端連線狀態">
+                    🟢 雲端同步
                 </span>
                 <button type="button" id="btn-game-rules" class="w-7 h-7 md:w-8 md:h-8 rounded-lg md:rounded-xl bg-slate-800/85 hover:bg-slate-700 text-slate-300 text-xs font-bold flex items-center justify-center cursor-pointer" title="遊戲規則">
                     ？
@@ -588,6 +600,11 @@
                 </button>
             </div>
         </header>
+
+        <!-- 薄型回合時間進度條 -->
+        <div class="w-full h-1 bg-slate-950 shrink-0">
+            <div id="turn-timer-bar" class="h-full bg-emerald-400 transition-all duration-500" style="width: 100%;"></div>
+        </div>
 
         <!-- 中央公共毛氈桌面區 -->
         <main id="board-area" class="flex-1 min-h-0 flex flex-col p-1.5 md:p-4 relative overflow-hidden">
@@ -956,32 +973,58 @@
         }
 
         // ==========================================
-        // 3. 本地優先 + 雙重同步引擎（PeerJS + BroadcastChannel）
+        // 3. Firebase Realtime Database 雲端即時連線與斷線重連引擎
         // ==========================================
-        function getOrCreateLocalUid() {
+        const firebaseConfig = {
+            apiKey: "AIzaSyA7qhprtdLuaLTym8qkNAAy-muXPL6W9W0",
+            authDomain: "rummikub-online-b2710.firebaseapp.com",
+            databaseURL: "https://rummikub-online-b2710-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "rummikub-online-b2710",
+            storageBucket: "rummikub-online-b2710.firebasestorage.app",
+            messagingSenderId: "500364862802",
+            appId: "1:500364862802:web:841a4d78eefd928097068b",
+            measurementId: "G-1QNJ3BEPG7"
+        };
+
+        let fbApp = null;
+        let fbDb = null;
+        try {
+            if (window.firebase && window.firebase.apps) {
+                fbApp = window.firebase.apps.length ? window.firebase.app() : window.firebase.initializeApp(firebaseConfig);
+                fbDb = window.firebase.database();
+            }
+        } catch (err) {
+            console.warn('Firebase init fallback to local:', err);
+        }
+
+        // 持久化玩家 ID 與暱稱（確保重新整理或關掉瀏覽器重開能回到原座位）
+        function getOrCreatePersistentPlayerId() {
+            const KEY = 'rummikub_persistent_uid';
             try {
-                let uid = sessionStorage.getItem('rummikub_uid');
+                let uid = localStorage.getItem(KEY);
                 if (!uid) {
-                    uid = 'u_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
-                    sessionStorage.setItem('rummikub_uid', uid);
+                    uid = 'p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+                    localStorage.setItem(KEY, uid);
                 }
                 return uid;
             } catch (e) {
-                return 'u_' + Math.random().toString(36).slice(2, 9);
+                return 'p_' + Math.random().toString(36).slice(2, 10);
             }
         }
 
-        const currentUser = { uid: getOrCreateLocalUid() };
+        const currentUser = { uid: getOrCreatePersistentPlayerId() };
+        const ACTIVE_ROOM_KEY = 'rummi_active_room';
+        const PLAYER_NAME_KEY = 'rummi_player_name';
 
-        // 雙重同步通道狀態
+        // 雲端同步與連線追蹤狀態
         const net = {
-            peer: null,
-            role: 'none',           // 'none' | 'host' | 'guest'
-            hostConn: null,         // Guest 連向 Host 的 WebRTC DataConnection
-            guestConns: new Map(),  // Host 持有的所有 Guest DataConnections (peerId -> conn)
-            bc: null,               // 同瀏覽器 BroadcastChannel('rummi_local_' + roomId)
-            joinAbortController: null,
-            heartbeatTimer: null
+            firebaseConnected: false,
+            mode: 'none',           // 'none' | 'cloud' | 'local'
+            roomRef: null,
+            roomListener: null,
+            presenceRef: null,
+            connInfoListener: null,
+            joinAborted: false
         };
 
         // 核心遊戲狀態
@@ -997,7 +1040,8 @@
             timerInterval: null,
             remainingSeconds: 60,
             lastTurnKey: null,
-            botTimeout: null        };
+            botTimeout: null
+        };
 
         function updateNetworkBadges(text, statusType = 'ok') {
             const lobbyText = $('conn-text');
@@ -1008,7 +1052,7 @@
             if (lobbyText) lobbyText.textContent = text;
             if (lobbyDot) {
                 lobbyDot.className = statusType === 'offline'
-                    ? 'w-2 h-2 rounded-full bg-slate-400'
+                    ? 'w-2 h-2 rounded-full bg-rose-400'
                     : statusType === 'warn'
                         ? 'w-2 h-2 rounded-full bg-amber-400 animate-ping'
                         : 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
@@ -1016,450 +1060,145 @@
             if (roomBadge) {
                 roomBadge.textContent = text;
                 roomBadge.className = statusType === 'offline'
-                    ? 'text-[11px] px-2.5 py-0.5 rounded-full bg-slate-700/80 border border-slate-500/50 text-slate-200 font-bold'
+                    ? 'text-[11px] px-2.5 py-0.5 rounded-full bg-rose-500/20 border border-rose-500/50 text-rose-200 font-bold'
                     : statusType === 'warn'
                         ? 'text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 font-bold'
                         : 'text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 font-bold';
             }
             if (gameBadge) {
-                if (net.role === 'host') {
-                    const peerCount = net.guestConns.size;
-                    gameBadge.textContent = peerCount > 0 ? `👑 房主主機 (${peerCount}人連線)` : '👑 房主主機';
-                } else if (net.role === 'guest') {
-                    gameBadge.textContent = statusType === 'offline' ? '⚠️ 連線中斷' : '🔗 已連房主';
+                if (net.mode === 'local') {
+                    gameBadge.textContent = '⚡ 單機模式';
+                } else if (net.firebaseConnected) {
+                    gameBadge.textContent = '🟢 雲端已連線';
                 } else {
-                    gameBadge.textContent = '⚡ 本機模式';
+                    gameBadge.textContent = '🟡 重連中...';
                 }
             }
         }
 
-        function cleanupConnections() {
-            clearInterval(net.heartbeatTimer);
-            net.heartbeatTimer = null;
-
-            if (net.joinAbortController) {
-                net.joinAbortController.aborted = true;
-                net.joinAbortController = null;
-            }
-
-            if (net.bc) {
-                try { net.bc.close(); } catch (e) {}
-                net.bc = null;
-            }
-
-            if (net.hostConn) {
-                try { net.hostConn.close(); } catch (e) {}
-                net.hostConn = null;
-            }
-
-            net.guestConns.forEach((conn) => {
-                try { conn.close(); } catch (e) {}
-            });
-            net.guestConns.clear();
-
-            if (net.peer) {
-                try { net.peer.destroy(); } catch (e) {}
-                net.peer = null;
-            }
-
-            net.role = 'none';
-            updateNetworkBadges('🟢 本地與 P2P 雙引擎就緒（免等待秒建立房間）', 'ok');
-        }
-
-        // 掛載同瀏覽器多分頁 BroadcastChannel('rummi_local_' + roomId)
-        function attachRoomBroadcastChannel(roomId, isHost) {
-            if (net.bc) {
-                try { net.bc.close(); } catch (e) {}
-                net.bc = null;
-            }
-            if (typeof BroadcastChannel === 'undefined') return;
+        function setActiveRoomSession(roomId) {
             try {
-                const bc = new BroadcastChannel('rummi_local_' + roomId);
-                net.bc = bc;
-                bc.onmessage = (ev) => {
-                    const msg = ev.data;
-                    if (!msg || typeof msg !== 'object') return;
-                    if (isHost) {
-                        // 房主接收同瀏覽器其他分頁的請求
-                        handleHostCommand({
-                            id: 'bc_' + (msg.uid || 'local'),
-                            open: true,
-                            metadata: { uid: msg.uid, name: msg.name },
-                            send: (reply) => {
-                                try { bc.postMessage({ ...reply, _targetUid: msg.uid }); } catch (e) {}
-                            }
-                        }, msg);
-                    } else {
-                        // 訪客接收同瀏覽器房主廣播的狀態
-                        if (msg.type === 'STATE_SYNC' && msg.roomData) {
-                            state.roomId = roomId;
-                            state.roomData = msg.roomData;
-                            handleRoomUpdate(msg.roomData);
-                        } else if (msg.type === 'JOIN_REJECTED' && msg._targetUid === currentUser.uid) {
-                            showToast(msg.reason || '無法加入房間', 'error');
-                            leaveRoomLocal();
-                        }
-                    }
-                };
+                if (roomId) {
+                    localStorage.setItem(ACTIVE_ROOM_KEY, roomId);
+                    const url = new URL(window.location.href);
+                    url.searchParams.set('room', roomId);
+                    window.history.replaceState({}, '', url.toString());
+                } else {
+                    localStorage.removeItem(ACTIVE_ROOM_KEY);
+                    const url = new URL(window.location.href);
+                    url.searchParams.delete('room');
+                    window.history.replaceState({}, '', url.toString());
+                }
             } catch (e) {}
         }
 
-        function createPeerSafe(customId = null) {
-            if (typeof window.Peer !== 'function') return null;
-            try {
-                const opts = {
-                    debug: 0,
-                    config: {
-                        iceServers: [
-                            { urls: 'stun:stun.l.google.com:19302' },
-                            { urls: 'stun:stun1.l.google.com:19302' },
-                            { urls: 'stun:stun2.l.google.com:19302' }
-                        ]
-                    }
-                };
-                return customId ? new window.Peer(customId, opts) : new window.Peer(opts);
-            } catch (e) {
-                return null;
+        function detachRoomListeners() {
+            if (net.roomRef && net.roomListener) {
+                try { net.roomRef.off('value', net.roomListener); } catch (e) {}
             }
+            if (net.presenceRef) {
+                try {
+                    net.presenceRef.onDisconnect().cancel();
+                    net.presenceRef.update({ online: false, lastSeen: Date.now() }).catch(() => {});
+                } catch (e) {}
+            }
+            net.roomRef = null;
+            net.roomListener = null;
+            net.presenceRef = null;
+            net.mode = 'none';
         }
 
-        // 背景啟動房主 PeerJS 監聽（絕不阻塞本地進入大廳）
-        function startHostNetworkInBackground(roomId) {
-            net.role = 'host';
-            attachRoomBroadcastChannel(roomId, true);
-            updateNetworkBadges('🟡 正在連接 P2P 伺服器...', 'warn');
-
-            const peer = createPeerSafe(PEER_PREFIX + roomId);
-            if (!peer) {
-                updateNetworkBadges('⚪ 離線/本機模式（可正常加入 AI 開局）', 'offline');
-                return;
-            }
-            net.peer = peer;
-
-            const connectTimer = setTimeout(() => {
-                if (net.peer === peer && !peer.open) {
-                    updateNetworkBadges('⚪ 離線/本機模式（P2P 逾時，可正常加入 AI 開局）', 'offline');
-                }
-            }, 7000);
-
-            peer.on('open', () => {
-                clearTimeout(connectTimer);
-                updateNetworkBadges('🟢 雲端 P2P 連線就緒（可跨手機輸入房號加入）', 'ok');
-            });
-
-            peer.on('connection', (conn) => {
-                conn.on('open', () => {
-                    net.guestConns.set(conn.peer, conn);
-                    updateNetworkBadges(`🟢 雲端 P2P 就緒（${net.guestConns.size} 位好友已連線）`, 'ok');
-                    if (state.roomData) {
-                        try { conn.send({ type: 'STATE_SYNC', roomData: state.roomData }); } catch (e) {}
+        // 監聽 Firebase `.info/connected` 即時連線狀態，並在斷線重連時自動恢復 onDisconnect 在線標記
+        if (fbDb) {
+            const connectedRef = fbDb.ref('.info/connected');
+            connectedRef.on('value', (snap) => {
+                const isConnected = snap.val() === true;
+                net.firebaseConnected = isConnected;
+                if (isConnected) {
+                    updateNetworkBadges('🟢 Firebase 雲端已連線（支援跨手機與斷線重連）', 'ok');
+                    if (state.roomId && net.mode === 'cloud') {
+                        registerPlayerPresence(state.roomId);
                     }
-                });
-
-                conn.on('data', (msg) => {
-                    handleHostCommand(conn, msg);
-                });
-
-                conn.on('close', () => {
-                    const leftUid = conn.metadata?.uid;
-                    net.guestConns.delete(conn.peer);
-                    updateNetworkBadges(
-                        net.guestConns.size > 0
-                            ? `🟢 雲端 P2P 就緒（${net.guestConns.size} 位好友已連線）`
-                            : '🟢 雲端 P2P 連線就緒（可跨手機輸入房號加入）',
-                        'ok'
-                    );
-                    if (leftUid && state.roomData && state.roomData.status === 'lobby') {
-                        const filtered = state.roomData.players.filter(p => p.uid !== leftUid);
-                        if (filtered.length !== state.roomData.players.length) {
-                            patchRoomState(state.roomId, { players: filtered });
-                        }
-                    } else if (leftUid && state.roomData) {
-                        const leftPlayer = state.roomData.players.find(p => p.uid === leftUid);
-                        if (leftPlayer) showToast(`⚠️ 玩家 ${leftPlayer.name} 已斷開連線`, 'error');
-                    }
-                });
-            });
-
-            peer.on('error', (err) => {
-                clearTimeout(connectTimer);
-                console.warn('PeerJS Host background warning:', err);
-                updateNetworkBadges('⚪ 離線/本機模式（可正常加入 AI 或同機分頁開局）', 'offline');
-            });
-        }
-
-        // 房主統一處理所有來自訪客的指令
-        async function handleHostCommand(conn, msg) {
-            if (!msg || typeof msg !== 'object' || !state.roomData) return;
-            const room = state.roomData;
-
-            if (msg.type === 'PING') {
-                try { conn.send({ type: 'PONG' }); } catch (e) {}
-                return;
-            }
-
-            if (msg.type === 'JOIN_REQUEST') {
-                const { uid, name } = msg;
-                if (!uid || uid === currentUser.uid) return;
-                conn.metadata = { uid, name };
-
-                const existingIdx = room.players.findIndex(p => p.uid === uid);
-                if (existingIdx !== -1) {
-                    const updatedPlayers = [...room.players];
-                    updatedPlayers[existingIdx] = {
-                        ...updatedPlayers[existingIdx],
-                        name: name || updatedPlayers[existingIdx].name
-                    };
-                    await patchRoomState(room.roomId, { players: updatedPlayers });
-                    showToast(`🔗 ${name} 已重新連回牌桌`, 'success');
-                    return;
-                }
-
-                if (room.status !== 'lobby') {
-                    try { conn.send({ type: 'JOIN_REJECTED', reason: '該房間對局已經開始，無法中途加入' }); } catch (e) {}
-                    return;
-                }
-
-                if (room.players.length >= 6) {
-                    try { conn.send({ type: 'JOIN_REJECTED', reason: '牌桌已滿（最多 6 人）' }); } catch (e) {}
-                    return;
-                }
-
-                const newPlayers = [...room.players, {
-                    uid,
-                    name: name || `玩家_${room.players.length + 1}`,
-                    isBot: false,
-                    ready: false,
-                    hasMelded: false,
-                    score: 0,
-                    handCount: 0
-                }];
-                sfx.playTileClack(1.25);
-                showToast(`🎉 ${name} 加入了房間！`, 'success');
-                await patchRoomState(room.roomId, { players: newPlayers });
-                return;
-            }
-
-            if (msg.type === 'LEAVE_ROOM') {
-                const { uid } = msg;
-                const leaving = room.players.find(p => p.uid === uid);
-                if (leaving) showToast(`${leaving.name} 離開了房間`, 'info');
-                const filtered = room.players.filter(p => p.uid !== uid);
-                await patchRoomState(room.roomId, { players: filtered });
-                return;
-            }
-
-            if (msg.type === 'TOGGLE_READY') {
-                const { uid } = msg;
-                const updatedPlayers = room.players.map(p =>
-                    p.uid === uid ? { ...p, ready: !p.ready } : p
-                );
-                await patchRoomState(room.roomId, { players: updatedPlayers });
-                return;
-            }
-
-            if (msg.type === 'COMMIT_TURN') {
-                const { uid, newBoard, newHand, playedCount } = msg;
-                const activePlayer = room.players[room.turnIndex];
-                if (!activePlayer || activePlayer.uid !== uid || room.status !== 'playing') return;
-
-                const isWin = newHand.length === 0;
-                const nextTurnIndex = (room.turnIndex + 1) % room.players.length;
-                const updatedHands = { ...room.hands, [uid]: newHand };
-                let updatedPlayers = room.players.map(p =>
-                    p.uid === uid ? { ...p, hasMelded: true, handCount: newHand.length } : p
-                );
-
-                sfx.playTileClack(1.05);
-                if (isWin) {
-                    updatedPlayers = calculateFinalScores(updatedPlayers, updatedHands, uid);
-                    await patchRoomState(room.roomId, {
-                        status: 'finished',
-                        board: newBoard,
-                        hands: updatedHands,
-                        players: updatedPlayers,
-                        winnerId: uid,
-                        lastActionMsg: `🎉 ${activePlayer.name} 喊出 RUMMIKUB 獲得勝利！`
-                    });
                 } else {
-                    await patchRoomState(room.roomId, {
-                        board: newBoard,
-                        hands: updatedHands,
-                        players: updatedPlayers,
-                        turnIndex: nextTurnIndex,
-                        turnNumber: room.turnNumber + 1,
-                        turnStartedAt: Date.now(),
-                        lastActionMsg: `${activePlayer.name} 打出了 ${playedCount} 張牌`
-                    });
+                    updateNetworkBadges('🟡 雲端連線中斷，正在自動重連...', 'warn');
                 }
-                return;
-            }
-
-            if (msg.type === 'DRAW_PENALTY') {
-                const { uid, drawCount, isTimeout } = msg;
-                const activePlayer = room.players[room.turnIndex];
-                if (!activePlayer || activePlayer.uid !== uid || room.status !== 'playing') return;
-
-                const deckCopy = [...(room.deck || [])];
-                const currentHand = JSON.parse(JSON.stringify(room.hands[uid] || []));
-                const drawn = deckCopy.splice(0, Math.min(drawCount, deckCopy.length));
-                currentHand.push(...drawn);
-
-                const nextTurnIndex = (room.turnIndex + 1) % room.players.length;
-                const updatedHands = { ...room.hands, [uid]: currentHand };
-                const updatedPlayers = room.players.map(p =>
-                    p.uid === uid ? { ...p, handCount: currentHand.length } : p
-                );
-
-                sfx.playDraw();
-                await patchRoomState(room.roomId, {
-                    deck: deckCopy,
-                    hands: updatedHands,
-                    players: updatedPlayers,
-                    turnIndex: nextTurnIndex,
-                    turnNumber: room.turnNumber + 1,
-                    turnStartedAt: Date.now(),
-                    lastActionMsg: isTimeout
-                        ? `⏱️ ${activePlayer.name} 回合超時，罰抽 ${drawn.length} 張牌`
-                        : `${activePlayer.name} 抽了 1 張牌並結束回合`
-                });
-            }
+            });
+        } else {
+            updateNetworkBadges('🔴 離線模式（僅支援本機單人 AI 對戰）', 'offline');
         }
 
-        // 訪客加入房間（同時嘗試 PeerJS 與 BroadcastChannel，具備 8 秒超時與取消控制）
-        function connectToRoomAsGuest(roomId, playerName) {
-            return new Promise((resolve, reject) => {
-                cleanupConnections();
-                net.role = 'guest';
-                const abortToken = { aborted: false };
-                net.joinAbortController = abortToken;
+        // 設定玩家在 Firebase 的在線狀態追蹤（斷線時僅標記 online: false，絕不刪除座位與手牌）
+        function registerPlayerPresence(roomId) {
+            if (!fbDb || !roomId) return;
+            try {
+                const pRef = fbDb.ref(`rooms/${roomId}/players/${currentUser.uid}`);
+                net.presenceRef = pRef;
+                pRef.once('value', (snap) => {
+                    if (!snap.exists()) return;
+                    pRef.onDisconnect().update({
+                        online: false,
+                        lastSeen: window.firebase.database.ServerValue.TIMESTAMP
+                    });
+                    pRef.update({
+                        online: true,
+                        lastSeen: window.firebase.database.ServerValue.TIMESTAMP
+                    });
+                });
+            } catch (e) {}
+        }
 
-                let settled = false;
-                const finishOk = (modeLabel) => {
-                    if (settled || abortToken.aborted) return;
-                    settled = true;
-                    clearTimeout(timeoutId);
-                    updateNetworkBadges(modeLabel, 'ok');
-                    resolve(true);
-                };
-                const finishErr = (errMsg) => {
-                    if (settled) return;
-                    settled = true;
-                    clearTimeout(timeoutId);
-                    cleanupConnections();
-                    reject(new Error(errMsg));
-                };
+        // 將 Firebase 房間物件正規化（將 players map 依 seatOrder 轉為陣列供畫面使用）
+        function normalizeRoomSnapshot(raw) {
+            if (!raw || typeof raw !== 'object') return null;
+            const playersMap = raw.players || {};
+            const playersArr = Object.values(playersMap).sort((a, b) => (a.seatOrder ?? 0) - (b.seatOrder ?? 0));
+            return {
+                ...raw,
+                playersMap,
+                players: playersArr,
+                hands: raw.hands || {},
+                board: Array.isArray(raw.board) ? raw.board : [],
+                deck: Array.isArray(raw.deck) ? raw.deck : []
+            };
+        }
 
-                // 8 秒超時防呆
-                const timeoutId = setTimeout(() => {
-                    finishErr('連線超時（8秒）：請確認房號是否正確，且房主仍停留在房間畫面中');
-                }, 8000);
+        // 訂閱雲端房間即時變動
+        function subscribeToCloudRoom(roomId) {
+            detachRoomListeners();
+            net.mode = 'cloud';
+            state.roomId = roomId;
+            setActiveRoomSession(roomId);
 
-                // 通道 1：同瀏覽器多分頁 BroadcastChannel 秒連握手
-                if (typeof BroadcastChannel !== 'undefined') {
-                    try {
-                        const bc = new BroadcastChannel('rummi_local_' + roomId);
-                        net.bc = bc;
-                        bc.onmessage = (ev) => {
-                            const msg = ev.data;
-                            if (!msg || typeof msg !== 'object') return;
-                            if (msg.type === 'STATE_SYNC' && msg.roomData) {
-                                state.roomId = roomId;
-                                state.roomData = msg.roomData;
-                                finishOk(`🟢 已透過本機分頁同步連入房號 ${roomId}`);
-                                handleRoomUpdate(msg.roomData);
-                            } else if (msg.type === 'JOIN_REJECTED' && msg._targetUid === currentUser.uid) {
-                                finishErr(msg.reason || '房主拒絕加入');
-                            }
-                        };
-                        bc.postMessage({
-                            type: 'JOIN_REQUEST',
-                            uid: currentUser.uid,
-                            name: playerName
-                        });
-                    } catch (e) {}
-                }
+            const roomRef = fbDb.ref(`rooms/${roomId}`);
+            net.roomRef = roomRef;
+            registerPlayerPresence(roomId);
 
-                // 通道 2：PeerJS 跨裝置 WebRTC 連線
-                const peer = createPeerSafe();
-                if (!peer) {
-                    // 若無 PeerJS 庫則等待 BroadcastChannel 結果
+            net.roomListener = roomRef.on('value', (snap) => {
+                const raw = snap.val();
+                if (!raw) {
+                    showToast('該雲端房間已不存在或已解散', 'error');
+                    setActiveRoomSession(null);
+                    leaveRoomLocal(false);
                     return;
                 }
-                net.peer = peer;
-
-                peer.on('open', () => {
-                    if (settled || abortToken.aborted) return;
-                    const conn = peer.connect(PEER_PREFIX + roomId, { reliable: true });
-                    net.hostConn = conn;
-
-                    conn.on('open', () => {
-                        if (settled || abortToken.aborted) {
-                            try { conn.close(); } catch (e) {}
-                            return;
-                        }
-                        conn.send({
-                            type: 'JOIN_REQUEST',
-                            uid: currentUser.uid,
-                            name: playerName
-                        });
-                        net.heartbeatTimer = setInterval(() => {
-                            if (conn.open) {
-                                try { conn.send({ type: 'PING' }); } catch (e) {}
-                            }
-                        }, 12000);
-                        finishOk(`🟢 已跨裝置 P2P 連線至房號 ${roomId}`);
-                    });
-
-                    conn.on('data', (msg) => {
-                        if (!msg || typeof msg !== 'object') return;
-                        if (msg.type === 'STATE_SYNC' && msg.roomData) {
-                            state.roomId = roomId;
-                            state.roomData = msg.roomData;
-                            handleRoomUpdate(msg.roomData);
-                        } else if (msg.type === 'JOIN_REJECTED') {
-                            showToast(msg.reason || '無法加入房間', 'error');
-                            leaveRoomLocal();
-                        }
-                    });
-
-                    conn.on('close', () => {
-                        if (!settled) return;
-                        updateNetworkBadges('⚠️ 與房主的連線已中斷', 'offline');
-                        showToast('⚠️ 房主已離開或網路中斷', 'error');
-                    });
-
-                    conn.on('error', () => {
-                        // 交由超時或 peer error 處理
-                    });
-                });
-
-                peer.on('error', (err) => {
-                    if (err && err.type === 'peer-unavailable') {
-                        // 給同瀏覽器 BroadcastChannel 留 600ms 緩衝，若無回應則報錯
-                        setTimeout(() => {
-                            finishErr(`找不到房間 ${roomId}（請確認房主已建立房間且代碼無誤）`);
-                        }, 600);
-                    }
-                });
+                const normalized = normalizeRoomSnapshot(raw);
+                state.roomData = normalized;
+                handleRoomUpdate(normalized);
+            }, (err) => {
+                console.error('Firebase room listener error:', err);
+                showToast('雲端同步發生錯誤，請檢查網路連線', 'error');
             });
         }
 
-        function sendGuestMessage(payload) {
-            let sent = false;
-            if (net.hostConn && net.hostConn.open) {
-                try {
-                    net.hostConn.send(payload);
-                    sent = true;
-                } catch (e) {}
-            }
-            if (net.bc) {
-                try {
-                    net.bc.postMessage(payload);
-                    sent = true;
-                } catch (e) {}
-            }
-            return sent;
+        // 清理超過 12 小時的過期舊房間（背景執行，不阻塞建房）
+        function cleanupExpiredRoomsInBackground() {
+            if (!fbDb) return;
+            const cutoff = Date.now() - 12 * 60 * 60 * 1000;
+            fbDb.ref('rooms').orderByChild('updatedAt').endAt(cutoff).limitToFirst(15).once('value', (snap) => {
+                snap.forEach((child) => {
+                    child.ref.remove().catch(() => {});
+                });
+            }).catch(() => {});
         }
 
         /**
@@ -1506,51 +1245,42 @@
             }
         }
 
-        // 房主狀態儲存與雙通道廣播
-        async function saveRoomState(roomId, data) {
-            const cloned = JSON.parse(JSON.stringify(data));
-            cloned._updatedAt = Date.now();
-            state.roomData = cloned;
-
-            try {
-                localStorage.setItem(LOCAL_STORAGE_PREFIX + roomId, JSON.stringify(cloned));
-            } catch (e) {}
-
-            if (net.role === 'host') {
-                if (net.bc) {
-                    try { net.bc.postMessage({ type: 'STATE_SYNC', roomData: cloned }); } catch (e) {}
-                }
-                net.guestConns.forEach((conn) => {
-                    if (conn.open) {
-                        try { conn.send({ type: 'STATE_SYNC', roomData: cloned }); } catch (e) {}
-                    }
-                });
-            }
-
-            handleRoomUpdate(cloned);
-        }
-
+        // 更新房間狀態（支援雲端 Firebase 與本地單機雙模式）
         async function patchRoomState(roomId, partialData) {
             if (!state.roomData) return;
-            const nextData = JSON.parse(JSON.stringify(state.roomData));
+
+            if (net.mode === 'cloud' && fbDb && roomId) {
+                const updates = { updatedAt: Date.now() };
+                for (const [key, val] of Object.entries(partialData)) {
+                    const path = key.replace(/\./g, '/');
+                    updates[path] = val;
+                }
+                await fbDb.ref(`rooms/${roomId}`).update(updates);
+                return;
+            }
+
+            // 本地單機模式更新
+            const nextRaw = JSON.parse(JSON.stringify(state.roomData));
             for (const [key, val] of Object.entries(partialData)) {
                 if (key.includes('.')) {
                     const parts = key.split('.');
-                    let target = nextData;
+                    let target = nextRaw;
                     for (let i = 0; i < parts.length - 1; i++) {
                         if (!target[parts[i]]) target[parts[i]] = {};
                         target = target[parts[i]];
                     }
                     target[parts[parts.length - 1]] = val;
                 } else {
-                    nextData[key] = val;
+                    nextRaw[key] = val;
                 }
             }
-            await saveRoomState(roomId, nextData);
+            const normalized = normalizeRoomSnapshot(nextRaw);
+            state.roomData = normalized;
+            handleRoomUpdate(normalized);
         }
 
         // ==========================================
-        // 4. 大廳與房間管理邏輯（Local-First 秒建立、秒開局）
+        // 4. 大廳、建房、加入與斷線自動重連管理
         // ==========================================
         function generateRoomCode() {
             const chars = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -1561,41 +1291,53 @@
             return code;
         }
 
-        function createRoomObject(roomId, hostName, aiCount = 0) {
+        function savePlayerName(name) {
+            try { localStorage.setItem(PLAYER_NAME_KEY, name); } catch (e) {}
+        }
+
+        function createInitialRoomPayload(roomId, hostName, aiCount = 0) {
             const botNames = ['阿爾法AI', '拉密小智', '算牌大師', '幸運星Bot', '數字獵人'];
-            const players = [
-                {
+            const playersMap = {
+                [currentUser.uid]: {
                     uid: currentUser.uid,
                     name: hostName,
                     isBot: false,
+                    online: true,
+                    seatOrder: 0,
                     ready: true,
                     hasMelded: false,
                     score: 0,
-                    handCount: 0
+                    handCount: 0,
+                    lastSeen: Date.now()
                 }
-            ];
+            };
 
             for (let i = 0; i < Math.min(5, aiCount); i++) {
-                players.push({
-                    uid: 'bot_' + i + '_' + Math.random().toString(36).slice(2, 6),
+                const botUid = 'bot_' + i + '_' + Math.random().toString(36).slice(2, 6);
+                playersMap[botUid] = {
+                    uid: botUid,
                     name: botNames[i] || `機器人_${i + 1}`,
                     isBot: true,
+                    online: true,
+                    seatOrder: i + 1,
                     ready: true,
                     hasMelded: false,
                     score: 0,
                     handCount: 0
-                });
+                };
             }
 
             return {
                 roomId,
                 hostId: currentUser.uid,
                 status: 'lobby',
+                createdAt: Date.now(),
+                updatedAt: Date.now(),
                 settings: {
                     turnTime: 60,
                     deckMode: 'auto'
                 },
-                players,
+                players: playersMap,
                 hands: {},
                 board: [],
                 deck: [],
@@ -1603,49 +1345,145 @@
                 turnNumber: 0,
                 turnStartedAt: Date.now(),
                 winnerId: null,
-                lastActionMsg: '房間已建立！'
+                lastActionMsg: '雲端房間已建立！'
             };
         }
 
-        // ① 「⚡ 快速單人對戰 AI」一鍵開局（0ms 本地建房 + 自動補齊 AI + 立即發牌開局）
+        // ① 「⚡ 快速單人對戰 AI」一鍵本地開局
         $('btn-quick-ai').addEventListener('click', () => {
             sfx.init();
-            cleanupConnections();
+            detachRoomListeners();
             const name = $('player-name-input').value.trim() || `玩家_${Math.floor(100 + Math.random() * 899)}`;
             $('player-name-input').value = name;
+            savePlayerName(name);
+
             const aiCount = parseInt($('quick-ai-count').value, 10) || 3;
             const roomId = generateRoomCode();
-            const roomObj = createRoomObject(roomId, name, aiCount);
+            const rawRoom = createInitialRoomPayload(roomId, name, aiCount);
 
+            net.mode = 'local';
             state.roomId = roomId;
-            state.roomData = roomObj;
+            state.roomData = normalizeRoomSnapshot(rawRoom);
             updateNetworkBadges('⚡ 單人 AI 對戰模式（本地高速執行）', 'ok');
             startNewMatch();
         });
 
-        // ② 「+ 建立多人房間」（Local-First 0ms 同步進入等待室，背景啟動 PeerJS）
-        $('btn-create-room').addEventListener('click', () => {
+        // ② 「+ 建立雲端多人房間」
+        $('btn-create-room').addEventListener('click', async () => {
             sfx.init();
-            cleanupConnections();
             const name = $('player-name-input').value.trim() || `玩家_${Math.floor(100 + Math.random() * 899)}`;
             $('player-name-input').value = name;
-            const roomId = generateRoomCode();
-            const initialRoom = createRoomObject(roomId, name, 0);
+            savePlayerName(name);
 
-            state.roomId = roomId;
-            // 立即切換至等待室 UI
-            saveRoomState(roomId, initialRoom);
-            // 在背景非同步註冊 P2P 節點與 BroadcastChannel
-            startHostNetworkInBackground(roomId);
-            sfx.playTileClack(1.2);
-            showToast(`已建立房間 ${roomId}！可邀請好友或加入 AI 機器人`, 'success');
+            if (!fbDb) {
+                showToast('Firebase 尚未連線，已為你切換為本機房間模式', 'warn');
+                detachRoomListeners();
+                const roomId = generateRoomCode();
+                net.mode = 'local';
+                state.roomId = roomId;
+                const normalized = normalizeRoomSnapshot(createInitialRoomPayload(roomId, name, 0));
+                state.roomData = normalized;
+                handleRoomUpdate(normalized);
+                return;
+            }
+
+            const btnCreate = $('btn-create-room');
+            btnCreate.disabled = true;
+            btnCreate.textContent = '⏳ 正在建立雲端房間...';
+
+            try {
+                cleanupExpiredRoomsInBackground();
+                const roomId = generateRoomCode();
+                const payload = createInitialRoomPayload(roomId, name, 0);
+                await fbDb.ref(`rooms/${roomId}`).set(payload);
+
+                subscribeToCloudRoom(roomId);
+                sfx.playTileClack(1.2);
+                showToast(`已建立雲端房間 ${roomId}！即使斷線重整也能隨時回來`, 'success');
+            } catch (err) {
+                console.error('Create cloud room failed:', err);
+                showToast('建立雲端房間失敗，請確認網路或資料庫規則', 'error');
+            } finally {
+                btnCreate.disabled = false;
+                btnCreate.textContent = '+ 建立雲端多人房間';
+            }
         });
 
-        // ③ 「加入房間」（支援 PeerJS 跨裝置 + BroadcastChannel + 8 秒超時與取消按鈕）
+        // 加入或斷線重連指定雲端房間的核心函式
+        async function joinOrReconnectCloudRoom(roomId, playerName, isSilentAuto = false) {
+            if (!fbDb) {
+                if (!isSilentAuto) showToast('目前處於離線狀態，無法連接雲端房間', 'error');
+                return false;
+            }
+
+            const roomSnap = await fbDb.ref(`rooms/${roomId}`).once('value');
+            if (!roomSnap.exists()) {
+                if (!isSilentAuto) showToast(`找不到房間 ${roomId}，請確認房號是否正確`, 'error');
+                setActiveRoomSession(null);
+                return false;
+            }
+
+            const raw = roomSnap.val();
+            const playersMap = raw.players || {};
+            const existingMe = playersMap[currentUser.uid];
+
+            // 情況 A：該玩家原本就在房間內 -> 原地斷線重連（無需重新分配座位，直接取回原手牌！）
+            if (existingMe) {
+                await fbDb.ref(`rooms/${roomId}/players/${currentUser.uid}`).update({
+                    name: playerName || existingMe.name,
+                    online: true,
+                    lastSeen: Date.now()
+                });
+                subscribeToCloudRoom(roomId);
+                sfx.playSuccess();
+                showToast(`🔄 歡迎回來！已無縫重連至房號 ${roomId}`, 'success');
+                return true;
+            }
+
+            // 情況 B：新玩家加入房間
+            if (raw.status !== 'lobby') {
+                if (!isSilentAuto) showToast('該房間對局已經開始，無法中途加入新玩家', 'error');
+                return false;
+            }
+
+            const currentPlayers = Object.values(playersMap);
+            if (currentPlayers.length >= 6) {
+                if (!isSilentAuto) showToast('牌桌已滿（最多 6 人）', 'error');
+                return false;
+            }
+
+            const maxSeat = currentPlayers.reduce((m, p) => Math.max(m, p.seatOrder ?? 0), -1);
+            await fbDb.ref(`rooms/${roomId}/players/${currentUser.uid}`).set({
+                uid: currentUser.uid,
+                name: playerName,
+                isBot: false,
+                online: true,
+                seatOrder: maxSeat + 1,
+                ready: false,
+                hasMelded: false,
+                score: 0,
+                handCount: 0,
+                lastSeen: Date.now()
+            });
+
+            await fbDb.ref(`rooms/${roomId}`).update({
+                updatedAt: Date.now(),
+                lastActionMsg: `🎉 ${playerName} 加入了房間！`
+            });
+
+            subscribeToCloudRoom(roomId);
+            sfx.playTileClack(1.25);
+            showToast(`成功加入雲端房間 ${roomId}！`, 'success');
+            return true;
+        }
+
+        // ③ 「加入房間」按鈕
         $('btn-join-room').addEventListener('click', async () => {
             sfx.init();
             const name = $('player-name-input').value.trim() || `玩家_${Math.floor(100 + Math.random() * 899)}`;
             $('player-name-input').value = name;
+            savePlayerName(name);
+
             const roomId = $('room-code-input').value.trim().toUpperCase();
             if (!roomId) {
                 showToast('請輸入 5 位數房間代碼', 'error');
@@ -1653,43 +1491,33 @@
             }
 
             const btnJoin = $('btn-join-room');
-            const btnCancel = $('btn-cancel-join');
             const origText = btnJoin.textContent;
             btnJoin.disabled = true;
             btnJoin.textContent = '⏳ 連線中...';
-            btnCancel.classList.remove('hidden');
 
             try {
-                await connectToRoomAsGuest(roomId, name);
-                showToast(`成功加入房號 ${roomId}！`, 'success');
-            } catch (err) {
-                if (net.joinAbortController && net.joinAbortController.aborted) {
-                    showToast('已取消加入連線', 'info');
-                } else {
-                    showToast(err.message || '連線失敗，請確認房號', 'error');
-                }
+                await joinOrReconnectCloudRoom(roomId, name, false);
             } finally {
                 btnJoin.disabled = false;
                 btnJoin.textContent = origText;
-                btnCancel.classList.add('hidden');
             }
         });
 
-        $('btn-cancel-join').addEventListener('click', () => {
-            if (net.joinAbortController) {
-                net.joinAbortController.aborted = true;
-            }
-            cleanupConnections();
-            $('btn-join-room').disabled = false;
-            $('btn-join-room').textContent = '加入房間 →';
-            $('btn-cancel-join').classList.add('hidden');
-            showToast('已取消加入房間', 'info');
+        // 斷線重連快捷橫幅按鈕
+        $('btn-reconnect-last').addEventListener('click', async () => {
+            sfx.init();
+            const savedRoom = localStorage.getItem(ACTIVE_ROOM_KEY);
+            if (!savedRoom) return;
+            const name = $('player-name-input').value.trim() || localStorage.getItem(PLAYER_NAME_KEY) || '玩家';
+            $('reconnect-banner').classList.add('hidden');
+            await joinOrReconnectCloudRoom(savedRoom, name, false);
         });
 
-        function leaveRoomLocal() {
+        function leaveRoomLocal(clearSession = true) {
             clearInterval(state.timerInterval);
             clearTimeout(state.botTimeout);
-            cleanupConnections();
+            detachRoomListeners();
+            if (clearSession) setActiveRoomSession(null);
             state.roomId = null;
             state.roomData = null;
             state.lastTurnKey = null;
@@ -1702,17 +1530,28 @@
         }
 
         $('btn-leave-room').addEventListener('click', async () => {
-            if (state.roomData) {
-                if (net.role === 'guest') {
-                    sendGuestMessage({ type: 'LEAVE_ROOM', uid: currentUser.uid });
+            const room = state.roomData;
+            const roomId = state.roomId;
+            if (room && net.mode === 'cloud' && fbDb && roomId) {
+                const humanPlayers = room.players.filter(p => !p.isBot && p.uid !== currentUser.uid);
+                if (humanPlayers.length === 0) {
+                    // 最後一位真人離開等待室，清除該房間
+                    await fbDb.ref(`rooms/${roomId}`).remove().catch(() => {});
                 } else {
-                    const updatedPlayers = state.roomData.players.filter(p => p.uid !== currentUser.uid);
-                    if (updatedPlayers.length > 0) {
-                        await patchRoomState(state.roomId, { players: updatedPlayers });
+                    const updates = {
+                        [`players/${currentUser.uid}`]: null,
+                        updatedAt: Date.now()
+                    };
+                    // 若離開者是房主，自動把房主權限移交給下一位真人玩家
+                    if (room.hostId === currentUser.uid) {
+                        updates.hostId = humanPlayers[0].uid;
+                        updates[`players/${humanPlayers[0].uid}/ready`] = true;
+                        updates.lastActionMsg = `👑 房主已移交給 ${humanPlayers[0].name}`;
                     }
+                    await fbDb.ref(`rooms/${roomId}`).update(updates).catch(() => {});
                 }
             }
-            leaveRoomLocal();
+            leaveRoomLocal(true);
         });
 
         // 剪貼簿複製（採用 document.execCommand 確保任何預覽環境相容）
@@ -1774,30 +1613,32 @@
             const botNames = ['阿爾法AI', '拉密小智', '算牌大師', '幸運星Bot', '數字獵人'];
             const usedNames = new Set(state.roomData.players.map(p => p.name));
             const pickName = botNames.find(n => !usedNames.has(n)) || `機器人_${state.roomData.players.length + 1}`;
+            const maxSeat = state.roomData.players.reduce((m, p) => Math.max(m, p.seatOrder ?? 0), -1);
+            const botUid = 'bot_' + Math.random().toString(36).slice(2, 8);
 
-            const newPlayers = [...state.roomData.players, {
-                uid: 'bot_' + Math.random().toString(36).slice(2, 8),
-                name: pickName,
-                isBot: true,
-                ready: true,
-                hasMelded: false,
-                score: 0,
-                handCount: 0
-            }];
-            await patchRoomState(state.roomId, { players: newPlayers });
+            await patchRoomState(state.roomId, {
+                [`players.${botUid}`]: {
+                    uid: botUid,
+                    name: pickName,
+                    isBot: true,
+                    online: true,
+                    seatOrder: maxSeat + 1,
+                    ready: true,
+                    hasMelded: false,
+                    score: 0,
+                    handCount: 0
+                }
+            });
             sfx.playTileClack(1.2);
         });
 
         $('btn-toggle-ready').addEventListener('click', async () => {
             if (!state.roomData) return;
-            if (net.role === 'guest') {
-                sendGuestMessage({ type: 'TOGGLE_READY', uid: currentUser.uid });
-                return;
-            }
-            const players = state.roomData.players.map(p =>
-                p.uid === currentUser.uid ? { ...p, ready: !p.ready } : p
-            );
-            await patchRoomState(state.roomId, { players });
+            const me = state.roomData.playersMap?.[currentUser.uid];
+            if (!me) return;
+            await patchRoomState(state.roomId, {
+                [`players.${currentUser.uid}.ready`]: !me.ready
+            });
         });
 
         $('btn-start-game').addEventListener('click', () => startNewMatch());
@@ -1810,7 +1651,7 @@
             if (state.roomData && state.roomData.hostId === currentUser.uid) {
                 await patchRoomState(state.roomId, { status: 'lobby', board: [], winnerId: null });
             } else {
-                leaveRoomLocal();
+                leaveRoomLocal(true);
             }
         });
 
@@ -1834,21 +1675,23 @@
 
             const deck = createDeck(sets);
             const hands = {};
-            const updatedPlayers = room.players.map(p => {
+            const updatedPlayersMap = {};
+
+            room.players.forEach(p => {
                 const hand = deck.splice(0, 14);
                 hands[p.uid] = hand;
-                return {
+                updatedPlayersMap[p.uid] = {
                     ...p,
                     hasMelded: false,
                     handCount: hand.length
                 };
             });
 
-            const startTurnIdx = Math.floor(Math.random() * updatedPlayers.length);
+            const startTurnIdx = Math.floor(Math.random() * room.players.length);
 
             await patchRoomState(state.roomId, {
                 status: 'playing',
-                players: updatedPlayers,
+                players: updatedPlayersMap,
                 hands,
                 board: [],
                 deck,
@@ -1856,7 +1699,7 @@
                 turnNumber: 1,
                 turnStartedAt: Date.now(),
                 winnerId: null,
-                lastActionMsg: `遊戲開始！由 ${updatedPlayers[startTurnIdx].name} 先手（${sets === 3 ? '159張擴充牌庫' : '106張標準牌庫'}）`
+                lastActionMsg: `遊戲開始！由 ${room.players[startTurnIdx].name} 先手（${sets === 3 ? '159張擴充牌庫' : '106張標準牌庫'}）`
             });
             sfx.playSuccess();
         }
@@ -1904,12 +1747,14 @@
             room.players.forEach((p) => {
                 const isMe = p.uid === currentUser.uid;
                 const isRoomHost = p.uid === room.hostId;
+                const isOnline = p.isBot || p.online !== false;
                 const card = document.createElement('div');
                 card.className = `flex items-center justify-between px-3 py-2 rounded-xl border ${isMe ? 'bg-amber-500/15 border-amber-400/50' : 'bg-slate-800/80 border-slate-700'}`;
                 card.innerHTML = `
                     <div class="flex items-center gap-2 min-w-0">
-                        <div class="w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${p.isBot ? 'bg-indigo-600 text-white' : 'bg-emerald-600 text-white'}">
+                        <div class="relative w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${p.isBot ? 'bg-indigo-600 text-white' : 'bg-emerald-600 text-white'}">
                             ${p.isBot ? '🤖' : escapeHtml(p.name.slice(0, 1).toUpperCase())}
+                            <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-slate-900 ${isOnline ? 'bg-emerald-400' : 'bg-slate-500'}" title="${isOnline ? '在線中' : '暫時離線'}"></span>
                         </div>
                         <div class="truncate">
                             <div class="text-xs md:text-sm font-bold text-white truncate flex items-center gap-1">
@@ -1917,7 +1762,7 @@
                                 ${isRoomHost ? '<span class="text-[10px] px-1.5 py-0.2 rounded bg-amber-500 text-slate-950 font-black">房主</span>' : ''}
                                 ${isMe ? '<span class="text-[10px] text-amber-300">(你)</span>' : ''}
                             </div>
-                            <div class="text-[11px] text-slate-400">累計積分: ${p.score || 0}</div>
+                            <div class="text-[11px] text-slate-400">累計積分: ${p.score || 0} ${!isOnline ? '• 暫時離線' : ''}</div>
                         </div>
                     </div>
                     <div class="flex items-center gap-1.5 shrink-0">
@@ -1933,8 +1778,7 @@
             listEl.querySelectorAll('[data-remove-bot]').forEach(btn => {
                 btn.addEventListener('click', async () => {
                     const targetUid = btn.getAttribute('data-remove-bot');
-                    const filtered = room.players.filter(p => p.uid !== targetUid);
-                    await patchRoomState(room.roomId, { players: filtered });
+                    await patchRoomState(room.roomId, { [`players.${targetUid}`]: null });
                 });
             });
 
@@ -1957,6 +1801,17 @@
             if (!room || room.status !== 'playing') return false;
             const active = room.players[room.turnIndex];
             return Boolean(active && active.uid === currentUser.uid);
+        }
+
+        // 判斷目前應由哪一位在線真人負責執行 AI 回合（若原房主斷線，自動由順位最前的在線真人接手）
+        function shouldICoordinateBotTurn(room) {
+            if (net.mode === 'local') return true;
+            const host = room.players.find(p => p.uid === room.hostId);
+            if (host && host.online !== false) {
+                return room.hostId === currentUser.uid;
+            }
+            const firstOnlineHuman = room.players.find(p => !p.isBot && p.online !== false);
+            return Boolean(firstOnlineHuman && firstOnlineHuman.uid === currentUser.uid);
         }
 
         function syncPlayingState(room) {
@@ -1990,13 +1845,14 @@
                 startTurnTimer(room);
 
                 clearTimeout(state.botTimeout);
-                if (room.status === 'playing' && activePlayer && activePlayer.isBot && room.hostId === currentUser.uid) {
+                if (room.status === 'playing' && activePlayer && activePlayer.isBot && shouldICoordinateBotTurn(room)) {
                     state.botTimeout = setTimeout(() => executeBotTurn(room, activePlayer), 1200);
                 }
             } else if (!isMyTurn) {
                 state.workingBoard = JSON.parse(JSON.stringify(room.board || []));
                 const myHand = (room.hands && room.hands[currentUser.uid]) ? room.hands[currentUser.uid] : [];
-                if (myHand.length !== state.workingHand.length) {                    const handCopy = JSON.parse(JSON.stringify(myHand));
+                if (myHand.length !== state.workingHand.length) {
+                    const handCopy = JSON.parse(JSON.stringify(myHand));
                     state.workingHand = state.autoSortEnabled ? sortTilesArray(handCopy, state.sortMode) : handCopy;
                 }
             }
@@ -2009,9 +1865,14 @@
         function startTurnTimer(room) {
             clearInterval(state.timerInterval);
             const limit = room.settings.turnTime;
+            const barEl = $('turn-timer-bar');
             if (!limit || limit <= 0 || room.status !== 'playing') {
                 $('turn-timer').textContent = '∞';
                 $('turn-timer').className = 'font-num font-bold text-sm md:text-base text-emerald-400';
+                if (barEl) {
+                    barEl.style.width = '100%';
+                    barEl.className = 'h-full bg-emerald-400 transition-all duration-500';
+                }
                 return;
             }
 
@@ -2020,6 +1881,14 @@
                 const left = Math.max(0, limit - elapsed);
                 state.remainingSeconds = left;
                 $('turn-timer').textContent = left;
+
+                const pct = Math.max(0, Math.min(100, (left / limit) * 100));
+                if (barEl) {
+                    barEl.style.width = pct + '%';
+                    barEl.className = left <= 10
+                        ? 'h-full bg-rose-500 transition-all duration-500'
+                        : 'h-full bg-amber-400 transition-all duration-500';
+                }
 
                 if (left <= 10) {
                     $('turn-timer').className = 'font-num font-bold text-sm md:text-base text-rose-400 animate-pulse';
@@ -2048,6 +1917,7 @@
             room.players.forEach((p, idx) => {
                 const isTurn = idx === room.turnIndex && room.status === 'playing';
                 const isMe = p.uid === currentUser.uid;
+                const isOnline = p.isBot || p.online !== false;
                 const count = isMe ? state.workingHand.length : (p.handCount ?? (room.hands?.[p.uid]?.length || 0));
 
                 const chip = document.createElement('div');
@@ -2058,12 +1928,13 @@
                 }`;
                 chip.innerHTML = `
                     <div class="flex items-center gap-1">
-                        <span class="text-[11px] md:text-xs font-bold max-w-[60px] md:max-w-[92px] truncate ${isTurn ? 'text-amber-300' : 'text-slate-200'}">
+                        <span class="w-1.5 h-1.5 rounded-full shrink-0 ${isOnline ? 'bg-emerald-400' : 'bg-slate-500'}" title="${isOnline ? '在線' : '離線'}"></span>
+                        <span class="text-[11px] md:text-xs font-bold max-w-[56px] md:max-w-[90px] truncate ${isTurn ? 'text-amber-300' : 'text-slate-200'}">
                             ${p.isBot ? '🤖' : ''}${escapeHtml(p.name)}
                         </span>
                         ${p.hasMelded
-                            ? '<span class="text-[9px] md:text-[10px] px-1 rounded bg-emerald-500/30 text-emerald-300" title="已破冰">破</span>'
-                            : '<span class="text-[9px] md:text-[10px] px-1 rounded bg-slate-700 text-slate-400" title="尚未破冰">未</span>'}
+                            ? '<span class="text-[9px] md:text-[10px] px-1 rounded bg-emerald-500/30 text-emerald-300" title="已破冰">🔥破</span>'
+                            : '<span class="text-[9px] md:text-[10px] px-1 rounded bg-slate-700 text-slate-400" title="尚未破冰">❄未</span>'}
                     </div>
                     <span class="font-num font-bold text-[11px] md:text-xs px-1.5 py-0.2 rounded bg-slate-800 text-white border border-slate-600">
                         ${count}
@@ -2529,46 +2400,29 @@
             const isWin = state.workingHand.length === 0;
             const nextTurnIndex = (room.turnIndex + 1) % room.players.length;
 
-            if (net.role === 'guest') {
-                const sent = sendGuestMessage({
-                    type: 'COMMIT_TURN',
-                    uid: currentUser.uid,
-                    newBoard: nonEmptyGroups,
-                    newHand: state.workingHand,
-                    playedCount
-                });
-                if (!sent) {
-                    showToast('連線中斷，無法傳送出牌結果給房主', 'error');
-                }
-                return;
-            }
-
-            const updatedHands = {
-                ...room.hands,
-                [currentUser.uid]: state.workingHand
-            };
-
-            let updatedPlayers = room.players.map(p =>
-                p.uid === currentUser.uid
-                    ? { ...p, hasMelded: true, handCount: state.workingHand.length }
-                    : p
-            );
-
             if (isWin) {
-                updatedPlayers = calculateFinalScores(updatedPlayers, updatedHands, currentUser.uid);
+                const updatedHands = { ...room.hands, [currentUser.uid]: state.workingHand };
+                const tempPlayers = room.players.map(p =>
+                    p.uid === currentUser.uid ? { ...p, hasMelded: true, handCount: 0 } : p
+                );
+                const scoredPlayers = calculateFinalScores(tempPlayers, updatedHands, currentUser.uid);
+                const scoredMap = {};
+                scoredPlayers.forEach(p => { scoredMap[p.uid] = p; });
+
                 await patchRoomState(room.roomId, {
                     status: 'finished',
                     board: nonEmptyGroups,
-                    hands: updatedHands,
-                    players: updatedPlayers,
+                    [`hands.${currentUser.uid}`]: state.workingHand,
+                    players: scoredMap,
                     winnerId: currentUser.uid,
                     lastActionMsg: `🎉 ${me.name} 喊出 RUMMIKUB 獲得勝利！`
                 });
             } else {
                 await patchRoomState(room.roomId, {
                     board: nonEmptyGroups,
-                    hands: updatedHands,
-                    players: updatedPlayers,
+                    [`hands.${currentUser.uid}`]: state.workingHand,
+                    [`players.${currentUser.uid}.hasMelded`]: true,
+                    [`players.${currentUser.uid}.handCount`]: state.workingHand.length,
                     turnIndex: nextTurnIndex,
                     turnNumber: room.turnNumber + 1,
                     turnStartedAt: Date.now(),
@@ -2593,20 +2447,6 @@
             const room = state.roomData;
             const me = room.players.find(p => p.uid === currentUser.uid);
 
-            if (net.role === 'guest') {
-                if (!isTimeout) sfx.playDraw();
-                const sent = sendGuestMessage({
-                    type: 'DRAW_PENALTY',
-                    uid: currentUser.uid,
-                    drawCount,
-                    isTimeout
-                });
-                if (!sent) {
-                    showToast('連線中斷，無法向房主抽牌', 'error');
-                }
-                return;
-            }
-
             const deckCopy = [...(room.deck || [])];
             const restoredHand = JSON.parse(JSON.stringify(state.turnSnapshot.hand));
             const restoredBoard = JSON.parse(JSON.stringify(state.turnSnapshot.board));
@@ -2618,19 +2458,12 @@
             if (!isTimeout) sfx.playDraw();
 
             const nextTurnIndex = (room.turnIndex + 1) % room.players.length;
-            const updatedHands = {
-                ...room.hands,
-                [currentUser.uid]: finalHand
-            };
-            const updatedPlayers = room.players.map(p =>
-                p.uid === currentUser.uid ? { ...p, handCount: finalHand.length } : p
-            );
 
             await patchRoomState(room.roomId, {
                 board: restoredBoard,
                 deck: deckCopy,
-                hands: updatedHands,
-                players: updatedPlayers,
+                [`hands.${currentUser.uid}`]: finalHand,
+                [`players.${currentUser.uid}.handCount`]: finalHand.length,
                 turnIndex: nextTurnIndex,
                 turnNumber: room.turnNumber + 1,
                 turnStartedAt: Date.now(),
@@ -2641,61 +2474,75 @@
         }
 
         // ==========================================
-        // 10. 智慧 AI 機器人決策引擎
+        // 10. 智慧 AI 機器人決策引擎（支援交易防重複執行）
         // ==========================================
         async function executeBotTurn(room, botPlayer) {
             if (!room || room.status !== 'playing') return;
-            const botHand = JSON.parse(JSON.stringify(room.hands[botPlayer.uid] || []));
-            const board = JSON.parse(JSON.stringify(room.board || []));
-            const deck = [...(room.deck || [])];
 
-            const foundMelds = findBestMeldsFromHand(botHand);
-            const totalPoints = foundMelds.reduce((sum, m) => sum + validateMeld(m).points, 0);
-            const canPlay = foundMelds.length > 0 && (botPlayer.hasMelded || totalPoints >= 30);
-
-            if (canPlay) {
-                const usedIds = new Set();
-                foundMelds.forEach(m => {
-                    m.forEach(t => usedIds.add(t.id));
-                    board.push({
-                        id: 'grp_bot_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-                        tiles: m
-                    });
-                });
-
-                const remainingHand = botHand.filter(t => !usedIds.has(t.id));
-                const isWin = remainingHand.length === 0;
-                const nextTurnIndex = (room.turnIndex + 1) % room.players.length;
-
-                const updatedHands = { ...room.hands, [botPlayer.uid]: remainingHand };
-                let updatedPlayers = room.players.map(p =>
-                    p.uid === botPlayer.uid ? { ...p, hasMelded: true, handCount: remainingHand.length } : p
-                );
-
-                sfx.playTileClack(0.95);
-
-                if (isWin) {
-                    updatedPlayers = calculateFinalScores(updatedPlayers, updatedHands, botPlayer.uid);
-                    await patchRoomState(room.roomId, {
-                        status: 'finished',
-                        board,
-                        hands: updatedHands,
-                        players: updatedPlayers,
-                        winnerId: botPlayer.uid,
-                        lastActionMsg: `🤖 ${botPlayer.name} 出完所有牌獲得勝利！`
-                    });
-                } else {
-                    await patchRoomState(room.roomId, {
-                        board,
-                        hands: updatedHands,
-                        players: updatedPlayers,
-                        turnIndex: nextTurnIndex,
-                        turnNumber: room.turnNumber + 1,
-                        turnStartedAt: Date.now(),
-                        lastActionMsg: `🤖 ${botPlayer.name} 打出了 ${usedIds.size} 張牌`
-                    });
+            const computeBotNextRaw = (rawRoom) => {
+                if (!rawRoom || rawRoom.status !== 'playing') return undefined;
+                if (rawRoom.turnNumber !== room.turnNumber || rawRoom.turnIndex !== room.turnIndex) {
+                    return undefined; // 已被其他客戶端處理完畢，中止重複寫入
                 }
-            } else {
+
+                const playersArr = Object.values(rawRoom.players || {}).sort((a, b) => (a.seatOrder ?? 0) - (b.seatOrder ?? 0));
+                const botHand = JSON.parse(JSON.stringify((rawRoom.hands && rawRoom.hands[botPlayer.uid]) || []));
+                const board = JSON.parse(JSON.stringify(rawRoom.board || []));
+                const deck = [...(rawRoom.deck || [])];
+
+                const foundMelds = findBestMeldsFromHand(botHand);
+                const totalPoints = foundMelds.reduce((sum, m) => sum + validateMeld(m).points, 0);
+                const canPlay = foundMelds.length > 0 && (botPlayer.hasMelded || totalPoints >= 30);
+                const nextTurnIndex = (rawRoom.turnIndex + 1) % playersArr.length;
+
+                if (canPlay) {
+                    const usedIds = new Set();
+                    foundMelds.forEach(m => {
+                        m.forEach(t => usedIds.add(t.id));
+                        board.push({
+                            id: 'grp_bot_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                            tiles: m
+                        });
+                    });
+
+                    const remainingHand = botHand.filter(t => !usedIds.has(t.id));
+                    const isWin = remainingHand.length === 0;
+                    const updatedHands = { ...(rawRoom.hands || {}), [botPlayer.uid]: remainingHand };
+                    const updatedPlayersMap = { ...(rawRoom.players || {}) };
+                    updatedPlayersMap[botPlayer.uid] = {
+                        ...updatedPlayersMap[botPlayer.uid],
+                        hasMelded: true,
+                        handCount: remainingHand.length
+                    };
+
+                    if (isWin) {
+                        const scoredList = calculateFinalScores(Object.values(updatedPlayersMap), updatedHands, botPlayer.uid);
+                        scoredList.forEach(p => { updatedPlayersMap[p.uid] = p; });
+                        return {
+                            ...rawRoom,
+                            status: 'finished',
+                            board,
+                            hands: updatedHands,
+                            players: updatedPlayersMap,
+                            winnerId: botPlayer.uid,
+                            updatedAt: Date.now(),
+                            lastActionMsg: `🤖 ${botPlayer.name} 出完所有牌獲得勝利！`
+                        };
+                    }
+
+                    return {
+                        ...rawRoom,
+                        board,
+                        hands: updatedHands,
+                        players: updatedPlayersMap,
+                        turnIndex: nextTurnIndex,
+                        turnNumber: rawRoom.turnNumber + 1,
+                        turnStartedAt: Date.now(),
+                        updatedAt: Date.now(),
+                        lastActionMsg: `🤖 ${botPlayer.name} 打出了 ${usedIds.size} 張牌`
+                    };
+                }
+
                 // 已破冰時嘗試接牌延伸桌面牌組
                 let appended = false;
                 if (botPlayer.hasMelded && board.length > 0) {
@@ -2721,51 +2568,76 @@
                     }
                 }
 
-                const nextTurnIndex = (room.turnIndex + 1) % room.players.length;
                 if (appended) {
-                    sfx.playTileClack(1.0);
                     const isWin = botHand.length === 0;
-                    const updatedHands = { ...room.hands, [botPlayer.uid]: botHand };
-                    let updatedPlayers = room.players.map(p =>
-                        p.uid === botPlayer.uid ? { ...p, handCount: botHand.length } : p
-                    );
+                    const updatedHands = { ...(rawRoom.hands || {}), [botPlayer.uid]: botHand };
+                    const updatedPlayersMap = { ...(rawRoom.players || {}) };
+                    updatedPlayersMap[botPlayer.uid] = {
+                        ...updatedPlayersMap[botPlayer.uid],
+                        handCount: botHand.length
+                    };
+
                     if (isWin) {
-                        updatedPlayers = calculateFinalScores(updatedPlayers, updatedHands, botPlayer.uid);
-                        await patchRoomState(room.roomId, {
+                        const scoredList = calculateFinalScores(Object.values(updatedPlayersMap), updatedHands, botPlayer.uid);
+                        scoredList.forEach(p => { updatedPlayersMap[p.uid] = p; });
+                        return {
+                            ...rawRoom,
                             status: 'finished',
                             board,
                             hands: updatedHands,
-                            players: updatedPlayers,
+                            players: updatedPlayersMap,
                             winnerId: botPlayer.uid,
+                            updatedAt: Date.now(),
                             lastActionMsg: `🤖 ${botPlayer.name} 獲勝！`
-                        });
-                    } else {
-                        await patchRoomState(room.roomId, {
-                            board,
-                            hands: updatedHands,
-                            players: updatedPlayers,
-                            turnIndex: nextTurnIndex,
-                            turnNumber: room.turnNumber + 1,
-                            turnStartedAt: Date.now(),
-                            lastActionMsg: `🤖 ${botPlayer.name} 延伸了桌面牌組`
-                        });
+                        };
                     }
-                } else {
-                    const drawn = deck.splice(0, Math.min(1, deck.length));
-                    botHand.push(...drawn);
-                    const updatedHands = { ...room.hands, [botPlayer.uid]: botHand };
-                    const updatedPlayers = room.players.map(p =>
-                        p.uid === botPlayer.uid ? { ...p, handCount: botHand.length } : p
-                    );
-                    await patchRoomState(room.roomId, {
-                        deck,
+
+                    return {
+                        ...rawRoom,
+                        board,
                         hands: updatedHands,
-                        players: updatedPlayers,
+                        players: updatedPlayersMap,
                         turnIndex: nextTurnIndex,
-                        turnNumber: room.turnNumber + 1,
+                        turnNumber: rawRoom.turnNumber + 1,
                         turnStartedAt: Date.now(),
-                        lastActionMsg: `🤖 ${botPlayer.name} 抽了 1 張牌`
-                    });
+                        updatedAt: Date.now(),
+                        lastActionMsg: `🤖 ${botPlayer.name} 延伸了桌面牌組`
+                    };
+                }
+
+                // 無法出牌則抽 1 張牌
+                const drawn = deck.splice(0, Math.min(1, deck.length));
+                botHand.push(...drawn);
+                const updatedHands = { ...(rawRoom.hands || {}), [botPlayer.uid]: botHand };
+                const updatedPlayersMap = { ...(rawRoom.players || {}) };
+                updatedPlayersMap[botPlayer.uid] = {
+                    ...updatedPlayersMap[botPlayer.uid],
+                    handCount: botHand.length
+                };
+
+                return {
+                    ...rawRoom,
+                    deck,
+                    hands: updatedHands,
+                    players: updatedPlayersMap,
+                    turnIndex: nextTurnIndex,
+                    turnNumber: rawRoom.turnNumber + 1,
+                    turnStartedAt: Date.now(),
+                    updatedAt: Date.now(),
+                    lastActionMsg: `🤖 ${botPlayer.name} 抽了 1 張牌`
+                };
+            };
+
+            if (net.mode === 'cloud' && fbDb && room.roomId) {
+                await fbDb.ref(`rooms/${room.roomId}`).transaction((currentRaw) => {
+                    return computeBotNextRaw(currentRaw);
+                }).catch(() => {});
+            } else {
+                const nextRaw = computeBotNextRaw(room);
+                if (nextRaw) {
+                    const normalized = normalizeRoomSnapshot(nextRaw);
+                    state.roomData = normalized;
+                    handleRoomUpdate(normalized);
                 }
             }
         }
@@ -2916,10 +2788,7 @@
         });
 
         $('btn-exit-game').addEventListener('click', () => {
-            if (net.role === 'guest' && state.roomData) {
-                sendGuestMessage({ type: 'LEAVE_ROOM', uid: currentUser.uid });
-            }
-            leaveRoomLocal();
+            leaveRoomLocal(true);
         });
 
         function escapeHtml(str) {
@@ -2928,19 +2797,58 @@
             }[m]));
         }
 
-        // 啟動初始化
-        try {
-            const params = new URLSearchParams(window.location.search);
-            const r = params.get('room');
-            if (r) {
-                const cleanCode = r.trim().toUpperCase();
-                $('room-code-input').value = cleanCode;
-                showToast(`已自動填入邀請房號 ${cleanCode}，輸入暱稱後即可點擊加入！`, 'info');
-            }
-        } catch (e) {}
+        // 啟動初始化：還原上次暱稱並檢查是否有進行中的雲端牌局可自動重連
+        (async function bootstrapApp() {
+            try {
+                const savedName = localStorage.getItem(PLAYER_NAME_KEY);
+                if (savedName) $('player-name-input').value = savedName;
+            } catch (e) {}
 
-        updateSortButtonsUI();
-        updateNetworkBadges('🟢 本地與 P2P 雙引擎就緒（免等待秒建立房間）', 'ok');
+            updateSortButtonsUI();
+
+            let urlRoomCode = null;
+            try {
+                const params = new URLSearchParams(window.location.search);
+                const r = params.get('room');
+                if (r) urlRoomCode = r.trim().toUpperCase();
+            } catch (e) {}
+
+            let savedRoomCode = null;
+            try {
+                savedRoomCode = localStorage.getItem(ACTIVE_ROOM_KEY);
+            } catch (e) {}
+
+            if (urlRoomCode) {
+                $('room-code-input').value = urlRoomCode;
+                if (fbDb) {
+                    const name = $('player-name-input').value.trim() || `玩家_${Math.floor(100 + Math.random() * 899)}`;
+                    const snap = await fbDb.ref(`rooms/${urlRoomCode}`).once('value').catch(() => null);
+                    if (snap && snap.exists()) {
+                        const raw = snap.val();
+                        if (raw.players && raw.players[currentUser.uid]) {
+                            // 玩家原本就在這個房間（例如按了重新整理）-> 自動無縫重連回原座位！
+                            await joinOrReconnectCloudRoom(urlRoomCode, name, true);
+                            return;
+                        }
+                    }
+                    showToast(`已自動填入邀請房號 ${urlRoomCode}，輸入暱稱後即可點擊加入！`, 'info');
+                }
+            } else if (savedRoomCode && fbDb) {
+                // 大廳顯示「重新連線上次牌局」快捷橫幅
+                const snap = await fbDb.ref(`rooms/${savedRoomCode}`).once('value').catch(() => null);
+                if (snap && snap.exists()) {
+                    const raw = snap.val();
+                    if (raw.players && raw.players[currentUser.uid]) {
+                        $('reconnect-room-code').textContent = savedRoomCode;
+                        $('reconnect-banner').classList.remove('hidden');
+                    } else {
+                        setActiveRoomSession(null);
+                    }
+                } else {
+                    setActiveRoomSession(null);
+                }
+            }
+        })();
     });
     </script>
 </body>
