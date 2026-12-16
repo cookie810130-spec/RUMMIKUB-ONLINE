@@ -115,7 +115,7 @@
             justify-content: center;
             position: relative;
             cursor: grab;
-            transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.14s ease, outline 0.14s ease;
+            transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.14s ease, outline 0.14s ease, opacity 0.2s ease;
             flex-shrink: 0;
             padding: 1px 0;
         }
@@ -171,6 +171,7 @@
             z-index: 25;
         }
 
+        /* 自己本回合從手牌新打出的綠點標記（可單張撤回） */
         .rummi-tile.from-hand::after {
             content: '';
             position: absolute;
@@ -180,7 +181,7 @@
             height: 5px;
             border-radius: 50%;
             background-color: #10b981;
-            box-shadow: 0 0 4px rgba(16, 185, 129, 0.85);
+            box-shadow: 0 0 4px rgba(16, 185, 129, 0.95);
         }
 
         @media (min-width: 768px) {
@@ -190,6 +191,79 @@
                 width: 6px;
                 height: 6px;
             }
+        }
+
+        /* 單張牌快速撤回小按鈕（僅顯示在自己本回合新打出的牌左上角） */
+        .tile-recall-btn {
+            position: absolute;
+            top: -5px;
+            left: -5px;
+            width: 14px;
+            height: 14px;
+            border-radius: 999px;
+            background: #ef4444;
+            color: #ffffff;
+            font-size: 9px;
+            font-weight: 900;
+            line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+            border: 1px solid #fecaca;
+            z-index: 30;
+            cursor: pointer;
+            transition: transform 0.12s ease, background-color 0.12s ease;
+        }
+
+        .tile-recall-btn:hover {
+            transform: scale(1.2);
+            background: #dc2626;
+        }
+
+        @media (min-width: 768px) {
+            .tile-recall-btn {
+                top: -6px;
+                left: -6px;
+                width: 18px;
+                height: 18px;
+                font-size: 11px;
+            }
+        }
+
+        /* 【核心視覺區分】對手「嘗試排牌中（Drafting）」的虛影呼吸特效 */
+        @keyframes draftPulse {
+            0%, 100% {
+                box-shadow: 0 0 0 1.5px rgba(251, 191, 36, 0.85), 0 4px 10px rgba(251, 191, 36, 0.25);
+                transform: translateY(-2px);
+            }
+            50% {
+                box-shadow: 0 0 0 2.5px rgba(251, 191, 36, 1), 0 6px 16px rgba(251, 191, 36, 0.55);
+                transform: translateY(-4px);
+            }
+        }
+
+        .rummi-tile.draft-tile {
+            opacity: 0.84;
+            background: linear-gradient(145deg, #fffbeb 0%, #fef3c7 100%);
+            outline: 1.5px dashed #f59e0b;
+            animation: draftPulse 1.4s ease-in-out infinite;
+        }
+
+        /* 對方「確定出牌」瞬間的綠色定案閃光特效 */
+        @keyframes commitFlash {
+            0% {
+                box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.95), 0 0 22px rgba(16, 185, 129, 0.85);
+                transform: scale(1.06);
+            }
+            100% {
+                box-shadow: 0 2px 0 var(--tile-shadow), 0 2px 4px rgba(0, 0, 0, 0.45);
+                transform: scale(1);
+            }
+        }
+
+        .rummi-tile.just-committed {
+            animation: commitFlash 0.75s cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         .tile-number {
@@ -265,6 +339,7 @@
         .tile-yellow { color: var(--color-yellow); }
         .tile-black { color: var(--color-black); }
 
+        /* 桌面牌組容器 */
         .board-group {
             display: inline-flex;
             align-items: center;
@@ -302,6 +377,13 @@
             animation: pulseError 1.5s infinite;
         }
 
+        /* 對手正在試排變動中的牌組外框標示 */
+        .board-group.opponent-drafting-group {
+            border: 1.5px dashed rgba(251, 191, 36, 0.85);
+            background: rgba(120, 53, 15, 0.28);
+            box-shadow: 0 0 14px rgba(251, 191, 36, 0.22);
+        }
+
         .board-group.drag-over {
             border-color: #facc15;
             background: rgba(250, 204, 21, 0.18);
@@ -311,38 +393,6 @@
         @keyframes pulseError {
             0%, 100% { box-shadow: 0 0 8px rgba(239, 68, 68, 0.35); }
             50% { box-shadow: 0 0 18px rgba(239, 68, 68, 0.75); }
-        }
-
-        .insert-slot {
-            width: 3px;
-            height: 36px;
-            border-radius: 2px;
-            transition: all 0.15s ease;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            flex-shrink: 0;
-        }
-
-        @media (min-width: 768px) {
-            .insert-slot {
-                width: 7px;
-                height: 54px;
-                border-radius: 4px;
-            }
-        }
-
-        .insert-slot:hover, .insert-slot.active-drop {
-            width: 15px;
-            background: rgba(250, 204, 21, 0.38);
-            border: 1px dashed #facc15;
-        }
-
-        @media (min-width: 768px) {
-            .insert-slot:hover, .insert-slot.active-drop {
-                width: 20px;
-            }
         }
 
         ::-webkit-scrollbar {
@@ -369,22 +419,43 @@
             animation: tilePop 0.2s cubic-bezier(0.18, 0.89, 0.32, 1.28);
         }
 
-        /* 飛行牌張浮動層（適配所有遊戲模式：單人AI / 傳機 / 雲端多人） */
+        /* ==================== 全模式飛牌動態特效層 ==================== */
+        #fly-animation-layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 9999;
+            overflow: hidden;
+        }
+
         .flying-tile-ghost {
             position: fixed;
-            z-index: 9999;
+            border-radius: 6px;
+            background: linear-gradient(145deg, #ffffff 0%, var(--tile-ivory) 70%, #efe7d6 100%);
+            box-shadow:
+                0 10px 24px rgba(0, 0, 0, 0.55),
+                0 0 14px rgba(250, 204, 21, 0.65),
+                inset 0 1px 1px #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            will-change: transform, opacity;
             pointer-events: none;
-            margin: 0 !important;
-            transition:
-                left 0.42s cubic-bezier(0.22, 1, 0.36, 1),
-                top 0.42s cubic-bezier(0.22, 1, 0.36, 1),
-                transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
-                opacity 0.2s ease;
-            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.65), 0 0 12px rgba(250, 204, 21, 0.5) !important;
+            z-index: 9999;
+        }
+
+        .flying-tile-ghost.tile-back {
+            background: linear-gradient(135deg, #991b1b 0%, #7f1d1d 55%, #450a0a 100%);
+            border: 1.5px solid #fbbf24;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.65);
         }
     </style>
 </head>
 <body class="felt-surface flex flex-col">
+
+    <!-- 全域飛牌動態特效專用圖層 -->
+    <div id="fly-animation-layer"></div>
 
     <!-- 全域 Toast 提示容器 -->
     <div id="toast-container" class="fixed top-2 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-1.5 pointer-events-none w-11/12 max-w-md"></div>
@@ -403,7 +474,7 @@
                 <h1 class="text-2xl md:text-4xl font-black tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-300 to-amber-400">
                     RUMMIKUB ONLINE
                 </h1>
-                <p class="text-emerald-200/80 text-xs md:text-sm mt-1">經典拉密數字牌 • 組內自動排序 • 單機/傳機/雲端多人即時對戰</p>
+                <p class="text-emerald-200/80 text-xs md:text-sm mt-1">經典拉密數字牌 • 宗師回溯算牌 • 本地傳機 & 雲端即時試排觀戰</p>
             </div>
 
             <!-- 連線狀態徽章 -->
@@ -433,88 +504,66 @@
                         class="w-full px-4 py-2 rounded-xl bg-slate-900/90 border border-slate-600 text-white placeholder-slate-400 focus:outline-none focus:border-amber-400 text-sm md:text-base font-medium">
                 </div>
 
-                <!-- 1. 快速單人對戰 AI 一鍵開局 -->
+                <!-- ① 快速單人對戰 AI 一鍵開局 -->
                 <div class="bg-gradient-to-r from-emerald-900/80 to-teal-900/80 border border-amber-400/50 rounded-2xl p-3.5 shadow-inner">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                        <div>
-                            <h3 class="font-bold text-base text-amber-300 flex items-center gap-1.5">
-                                <span>⚡ 快速單人對戰 AI</span>
-                            </h3>
-                            <p class="text-xs text-emerald-100/85 mt-0.5">無需等待！選擇 AI 強度與回合時間立即發牌開局。</p>
+                    <div class="flex flex-col gap-2.5">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h3 class="font-bold text-sm md:text-base text-amber-300 flex items-center gap-1.5">
+                                    <span>⚡ 快速單人對戰 AI</span>
+                                </h3>
+                                <p class="text-[11px] md:text-xs text-emerald-100/85 mt-0.5">無需連網等待！可自訂對手人數、AI 強度與思考時間。</p>
+                            </div>
                         </div>
-                        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-                            <select id="quick-ai-count" class="bg-slate-950/90 border border-slate-600 rounded-xl px-2 py-2 text-xs text-white font-bold focus:outline-none" title="AI 對手人數">
-                                <option value="1">1 AI (2人)</option>
-                                <option value="2">2 AI (3人)</option>
-                                <option value="3" selected>3 AI (4人)</option>
-                                <option value="4">4 AI (5人)</option>
-                                <option value="5">5 AI (6人)</option>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                            <select id="quick-ai-count" class="bg-slate-950/90 border border-slate-600 rounded-xl px-2 py-2 text-xs text-white font-bold focus:outline-none">
+                                <option value="1">1 名 AI (2人)</option>
+                                <option value="2">2 名 AI (3人)</option>
+                                <option value="3" selected>3 名 AI (4人)</option>
+                                <option value="4">4 名 AI (5人)</option>
+                                <option value="5">5 名 AI (6人)</option>
                             </select>
-                            <select id="quick-ai-difficulty" class="bg-slate-950/90 border border-slate-600 rounded-xl px-2 py-2 text-xs text-amber-300 font-bold focus:outline-none" title="AI 思考強度">
+                            <select id="quick-ai-level" class="bg-slate-950/90 border border-slate-600 rounded-xl px-2 py-2 text-xs text-amber-300 font-bold focus:outline-none">
                                 <option value="easy">🌱 新手 AI</option>
-                                <option value="normal" selected>⚔️ 標準 AI</option>
+                                <option value="normal">⚔️ 標準 AI</option>
                                 <option value="hard">🔥 大師 AI</option>
-                                <option value="grandmaster">👑 宗師 AI</option>
+                                <option value="grandmaster" selected>👑 宗師 AI (回溯)</option>
                             </select>
-                            <select id="quick-ai-time" class="bg-slate-950/90 border border-slate-600 rounded-xl px-2 py-2 text-xs text-emerald-300 font-bold focus:outline-none" title="每回合時間限制">
-                                <option value="0">無限制</option>
-                                <option value="60" selected>60秒</option>
-                                <option value="80">80秒</option>
+                            <select id="quick-turn-time" class="bg-slate-950/90 border border-slate-600 rounded-xl px-2 py-2 text-xs text-emerald-300 font-bold focus:outline-none">
+                                <option value="0">⏱️ 無限制</option>
+                                <option value="60" selected>⏱️ 60 秒</option>
+                                <option value="80">⏱️ 80 秒</option>
                             </select>
-                            <button type="button" id="btn-quick-ai" class="py-2 px-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-black text-xs shadow-lg transition transform active:scale-95 whitespace-nowrap cursor-pointer">
+                            <button type="button" id="btn-quick-ai" class="py-2 px-3 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-black text-xs md:text-sm shadow-lg transition transform active:scale-95 whitespace-nowrap cursor-pointer">
                                 立即開局！
                             </button>
                         </div>
                     </div>
                 </div>
 
-                <!-- 2. 📱 本地多人傳機同樂 (Pass & Play) 設定區 -->
-                <div class="bg-gradient-to-r from-indigo-950/85 to-slate-900/90 border border-indigo-400/50 rounded-2xl p-3.5 shadow-inner">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
+                <!-- ② 本地多人傳機同樂 (Pass & Play) -->
+                <div class="bg-gradient-to-r from-indigo-950/85 to-purple-950/80 border border-indigo-400/50 rounded-2xl p-3.5 shadow-inner">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                         <div>
-                            <h3 class="font-bold text-base text-indigo-300 flex items-center gap-1.5">
-                                <span>📱 本地多人傳機同樂 (Pass & Play)</span>
+                            <h3 class="font-bold text-sm md:text-base text-indigo-300 flex items-center gap-1.5">
+                                <span>📱 本地多人傳機同樂 (Pass &amp; Play)</span>
                             </h3>
-                            <p class="text-xs text-slate-300/85 mt-0.5">單機輪流傳遞裝置！可輸入每位玩家名稱並混搭 AI，換人時自動遮蓋手牌防偷看。</p>
+                            <p class="text-[11px] md:text-xs text-indigo-100/80 mt-0.5">同台手機/平板輪流傳遞！每回合自動遮蔽手牌防偷看，亦可混搭 AI。</p>
                         </div>
-                        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-                            <select id="passplay-total-count" class="bg-slate-950/90 border border-slate-600 rounded-xl px-2 py-2 text-xs text-white font-bold focus:outline-none">
-                                <option value="2" selected>總共 2 人</option>
-                                <option value="3">總共 3 人</option>
-                                <option value="4">總共 4 人</option>
-                                <option value="5">總共 5 人 (擴充)</option>
-                                <option value="6">總共 6 人 (滿桌)</option>
-                            </select>
-                            <select id="passplay-turn-time" class="bg-slate-950/90 border border-slate-600 rounded-xl px-2 py-2 text-xs text-emerald-300 font-bold focus:outline-none" title="每回合思考時間">
-                                <option value="0">無限制</option>
-                                <option value="60" selected>60秒</option>
-                                <option value="80">80秒</option>
-                            </select>
-                            <select id="passplay-ai-difficulty" class="bg-slate-950/90 border border-slate-600 rounded-xl px-2 py-2 text-xs text-amber-300 font-bold focus:outline-none" title="AI 強度">
-                                <option value="easy">🌱 新手 AI</option>
-                                <option value="normal" selected>⚔️ 標準 AI</option>
-                                <option value="hard">🔥 大師 AI</option>
-                                <option value="grandmaster">👑 宗師 AI</option>
-                            </select>
-                        </div>
+                        <button type="button" id="btn-open-local-multi" class="py-2.5 px-4 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-black text-xs md:text-sm shadow-lg transition transform active:scale-95 whitespace-nowrap cursor-pointer shrink-0">
+                            設定本地多人 →
+                        </button>
                     </div>
-
-                    <!-- 動態生成的各座位玩家名稱與 真人/AI 切換列表 -->
-                    <div id="passplay-seats-container" class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2.5"></div>
-
-                    <button type="button" id="btn-start-passplay" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-400 hover:to-purple-400 text-white font-black text-xs md:text-sm shadow-lg transition transform active:scale-95 cursor-pointer">
-                        🎮 開始本地多人同樂！
-                    </button>
                 </div>
 
-                <!-- 3. 雲端多人連線建立與加入 -->
+                <!-- ③ 雲端多人建立 / 加入房間 -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div class="bg-slate-900/75 border border-slate-700/80 rounded-2xl p-3.5 flex flex-col justify-between">
                         <div>
                             <h3 class="font-bold text-sm md:text-base text-amber-300 mb-1">☁️ 建立雲端多人房間</h3>
-                            <p class="text-xs text-slate-300/80 mb-2.5">建立專屬 5 碼雲端房間，支援跨手機即時對戰與任意玩家斷線重連。</p>
+                            <p class="text-xs text-slate-300/80 mb-2.5">支援跨手機即時觀戰試排動態、2～6 人連線與斷線自動重連。</p>
                         </div>
-                        <button type="button" id="btn-create-room" class="w-full py-2 px-4 rounded-xl bg-amber-500/25 hover:bg-amber-500/35 border border-amber-400/60 text-amber-200 font-bold text-xs md:text-sm transition transform active:scale-95 cursor-pointer">
+                        <button type="button" id="btn-create-room" class="w-full py-2.5 px-4 rounded-xl bg-amber-500/25 hover:bg-amber-500/35 border border-amber-400/60 text-amber-200 font-bold text-xs md:text-sm transition transform active:scale-95 cursor-pointer">
                             + 建立雲端多人房間
                         </button>
                     </div>
@@ -526,7 +575,7 @@
                             <input id="room-code-input" type="text" maxlength="6" placeholder="輸入房號 (如: 84920)"
                                 class="w-full px-3 py-1.5 mb-2 rounded-xl bg-slate-950 border border-slate-600 text-center font-num text-base tracking-widest uppercase text-white focus:outline-none focus:border-emerald-400">
                         </div>
-                        <button type="button" id="btn-join-room" class="w-full py-2 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs md:text-sm shadow transition transform active:scale-95 cursor-pointer">
+                        <button type="button" id="btn-join-room" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs md:text-sm shadow transition transform active:scale-95 cursor-pointer">
                             加入房間 →
                         </button>
                     </div>
@@ -535,19 +584,68 @@
                 <!-- 規則說明按鈕 -->
                 <div class="text-center pt-0.5">
                     <button type="button" id="btn-open-rules-lobby" class="text-xs text-amber-200/80 hover:text-amber-300 underline transition cursor-pointer">
-                        查看 Rummikub 完整規則與 6 人擴充說明
+                        查看 Rummikub 完整規則與操作說明
                     </button>
                 </div>
             </div>
 
-            <!-- 步驟 B: 等待大廳畫面 (Waiting Room) -->
+            <!-- 步驟 A-2: 本地多人傳機設定面板 -->
+            <div id="lobby-local-multi" class="hidden space-y-3.5">
+                <div class="flex items-center justify-between border-b border-slate-700/80 pb-2.5">
+                    <div>
+                        <h3 class="font-black text-base md:text-lg text-indigo-300">📱 本地多人傳機同樂設定</h3>
+                        <p class="text-xs text-slate-400">可自由設定總人數、每位玩家名稱，並可將任意座位切換為 AI</p>
+                    </div>
+                    <button type="button" id="btn-back-from-local" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer">
+                        ← 返回大廳
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2.5 bg-slate-900/75 p-3 rounded-2xl border border-slate-700/80">
+                    <div>
+                        <label for="local-player-count" class="block text-[11px] text-slate-400 mb-1">總玩家人數</label>
+                        <select id="local-player-count" class="w-full bg-slate-950 border border-slate-600 rounded-xl px-2 py-2 text-xs md:text-sm text-white font-bold focus:outline-none">
+                            <option value="2" selected>2 人對戰</option>
+                            <option value="3">3 人同樂</option>
+                            <option value="4">4 人標準局</option>
+                            <option value="5">5 人擴充局</option>
+                            <option value="6">6 人滿桌局</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="local-turn-time" class="block text-[11px] text-slate-400 mb-1">每回合時間</label>
+                        <select id="local-turn-time" class="w-full bg-slate-950 border border-slate-600 rounded-xl px-2 py-2 text-xs md:text-sm text-emerald-300 font-bold focus:outline-none">
+                            <option value="0">無限制</option>
+                            <option value="60" selected>60 秒</option>
+                            <option value="80">80 秒</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="local-ai-level" class="block text-[11px] text-slate-400 mb-1">AI 強度設定</label>
+                        <select id="local-ai-level" class="w-full bg-slate-950 border border-slate-600 rounded-xl px-2 py-2 text-xs md:text-sm text-amber-300 font-bold focus:outline-none">
+                            <option value="easy">🌱 新手 AI</option>
+                            <option value="normal">⚔️ 標準 AI</option>
+                            <option value="hard">🔥 大師 AI</option>
+                            <option value="grandmaster" selected>👑 宗師 AI</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="local-seats-container" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+
+                <button type="button" id="btn-start-local-multi" class="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-400 hover:to-purple-400 text-white font-black text-sm md:text-base shadow-lg transition cursor-pointer">
+                    🚀 開始本地多人牌局！
+                </button>
+            </div>
+
+            <!-- 步驟 B: 雲端等待大廳畫面 (Waiting Room) -->
             <div id="lobby-room" class="hidden space-y-4">
                 <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/90 border border-amber-500/40 rounded-2xl p-3.5">
                     <div>
                         <div class="flex flex-wrap items-center gap-2">
                             <span class="text-xs text-slate-400">房間代碼</span>
                             <span id="room-p2p-status" class="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 font-bold">
-                                🟡 正在連接雲端伺服器...
+                                🟡 正在連接 P2P 伺服器...
                             </span>
                         </div>
                         <div class="flex flex-wrap items-center gap-2 mt-1.5">
@@ -565,14 +663,14 @@
                     </button>
                 </div>
 
-                <!-- 房間設定 -->
+                <!-- 房間設定（3 欄：時間、牌庫、AI 強度） -->
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-slate-900/65 p-3 rounded-2xl border border-slate-700/80">
                     <div>
                         <label for="setting-turn-time" class="block text-xs text-slate-400 mb-1">每回合思考時間</label>
                         <select id="setting-turn-time" class="w-full bg-slate-950 border border-slate-600 rounded-xl px-2.5 py-2 text-xs md:text-sm text-white focus:outline-none">
                             <option value="0">無限制</option>
-                            <option value="60" selected>60 秒（標準）</option>
-                            <option value="80">80 秒（寬裕）</option>
+                            <option value="60" selected>60 秒</option>
+                            <option value="80">80 秒</option>
                         </select>
                     </div>
                     <div>
@@ -584,12 +682,12 @@
                         </select>
                     </div>
                     <div>
-                        <label for="setting-ai-difficulty" class="block text-xs text-slate-400 mb-1">機器人 AI 強度</label>
-                        <select id="setting-ai-difficulty" class="w-full bg-slate-950 border border-slate-600 rounded-xl px-2.5 py-2 text-xs md:text-sm text-amber-300 font-bold focus:outline-none">
+                        <label for="setting-ai-level" class="block text-xs text-slate-400 mb-1">機器人 AI 強度</label>
+                        <select id="setting-ai-level" class="w-full bg-slate-950 border border-slate-600 rounded-xl px-2.5 py-2 text-xs md:text-sm text-amber-300 font-bold focus:outline-none">
                             <option value="easy">🌱 新手 AI</option>
-                            <option value="normal" selected>⚔️ 標準 AI</option>
+                            <option value="normal">⚔️ 標準 AI</option>
                             <option value="hard">🔥 大師 AI</option>
-                            <option value="grandmaster">👑 宗師 AI (全域重組)</option>
+                            <option value="grandmaster" selected>👑 宗師 AI (回溯)</option>
                         </select>
                     </div>
                 </div>
@@ -622,14 +720,13 @@
     <div id="game-view" class="hidden flex-1 min-h-0 flex flex-col w-full h-full overflow-hidden">
         <!-- 頂部狀態列 -->
         <header class="bg-slate-950/85 backdrop-blur-md border-b border-white/10 px-2 md:px-3 py-1 md:py-2 flex items-center justify-between gap-1 md:gap-2 z-30 shrink-0">
-            <!-- 左側：牌庫張數、規則與音效 -->
             <div class="flex items-center gap-1 md:gap-2 shrink-0">
-                <div id="deck-badge-box" class="bg-slate-800/90 border border-slate-700 px-2 py-0.5 md:px-2.5 md:py-1 rounded-lg md:rounded-xl flex items-center gap-1" title="公用牌庫剩餘張數">
+                <div id="deck-counter-box" class="bg-slate-800/90 border border-slate-700 px-2 py-0.5 md:px-2.5 md:py-1 rounded-lg md:rounded-xl flex items-center gap-1" title="公用牌庫剩餘張數">
                     <span class="text-amber-400 text-xs md:text-sm">🀄</span>
                     <span class="text-xs text-slate-400 hidden sm:inline">牌庫</span>
                     <span id="deck-remaining" class="font-num font-bold text-sm md:text-base text-white">0</span>
                 </div>
-                <span id="game-net-badge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-lg bg-emerald-950/90 border border-emerald-500/40 text-[11px] font-bold text-emerald-300" title="連線模式">
+                <span id="game-net-badge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-lg bg-emerald-950/90 border border-emerald-500/40 text-[11px] font-bold text-emerald-300" title="模式狀態">
                     🟢 雲端同步
                 </span>
                 <button type="button" id="btn-game-rules" class="w-7 h-7 md:w-8 md:h-8 rounded-lg md:rounded-xl bg-slate-800/85 hover:bg-slate-700 text-slate-300 text-xs font-bold flex items-center justify-center cursor-pointer" title="遊戲規則">
@@ -668,7 +765,7 @@
                         等待中
                     </span>
                     <span id="turn-helper-text" class="text-[11px] md:text-sm text-emerald-100/90 truncate">
-                        點擊或拖曳牌張進行組合（組內自動智慧排序）
+                        點擊或拖曳牌張進行組合（組內自動排序）
                     </span>
                 </div>
 
@@ -686,7 +783,7 @@
             <!-- 新建牌組放置引導區 -->
             <div id="new-group-dropzone" class="mt-1.5 md:mt-2.5 border-2 border-dashed border-amber-400/45 hover:border-amber-300 bg-[#07241c]/90 hover:bg-amber-400/15 backdrop-blur-sm rounded-xl p-1.5 md:p-2.5 text-center transition cursor-pointer shrink-0 shadow-lg">
                 <span class="text-[11px] md:text-sm text-amber-200/95 font-bold">
-                    ＋ 拖曳至此，或「選取手牌後點擊此處」建立新牌組
+                    ＋ 拖曳至此，或「選取手牌後點擊此處」建立新牌組（點牌上 ↩ 可單張撤回）
                 </span>
             </div>
         </main>
@@ -694,6 +791,7 @@
         <!-- 底部胡桃木個人牌架與工具列 -->
         <section class="wood-panel shrink-0 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:pt-2 md:pb-3 px-1 md:px-5 z-30">
             <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-1 md:gap-2 mb-1 md:mb-2">
+                <!-- 左側：理牌與自動排列開關 -->
                 <div class="flex items-center gap-1 md:gap-1.5">
                     <button type="button" id="btn-sort-run" class="px-2 py-1 md:px-2.5 md:py-1.5 rounded-lg bg-amber-500 text-slate-950 border border-amber-300 text-[11px] md:text-xs font-black shadow transition active:scale-95 cursor-pointer" title="依顏色與連續數字排列">
                         123 順子
@@ -712,9 +810,10 @@
                     </button>
                 </div>
 
+                <!-- 右側：回合操作按鈕 -->
                 <div id="my-turn-actions" class="flex items-center gap-1 md:gap-2 ml-auto">
-                    <button type="button" id="btn-undo-turn" class="px-2 py-1 md:px-3 md:py-1.5 rounded-lg md:rounded-xl bg-slate-800/90 hover:bg-slate-700 disabled:opacity-40 text-amber-300 border border-amber-500/30 text-[11px] md:text-sm font-bold shadow transition cursor-pointer">
-                        ↺ 重置
+                    <button type="button" id="btn-undo-turn" class="px-2 py-1 md:px-3 md:py-1.5 rounded-lg md:rounded-xl bg-slate-800/90 hover:bg-slate-700 disabled:opacity-40 text-amber-300 border border-amber-500/30 text-[11px] md:text-sm font-bold shadow transition cursor-pointer" title="將本回合打出與移動的牌全部飛回還原">
+                        ↺ 全部撤回
                     </button>
                     <button type="button" id="btn-draw-tile" class="px-2.5 py-1 md:px-3.5 md:py-1.5 rounded-lg md:rounded-xl bg-sky-600 hover:bg-sky-500 disabled:opacity-40 text-white text-[11px] md:text-sm font-bold shadow-lg transition active:scale-95 cursor-pointer">
                         抽牌結束
@@ -728,6 +827,34 @@
             <!-- 個人雙排緊湊牌架 -->
             <div id="player-rack" class="max-w-5xl mx-auto wood-rack-slot p-1 md:p-2 min-h-[82px] md:min-h-[132px] grid grid-cols-[repeat(13,minmax(0,1fr))] items-center gap-[2px] md:gap-1.5 overflow-y-auto max-h-[26vh] md:max-h-[180px]"></div>
         </section>
+    </div>
+
+    <!-- ==================== 2.5 本地多人傳機過場防偷看遮罩 ==================== -->
+    <div id="pass-device-modal" class="hidden fixed inset-0 z-50 bg-[#051a14]/98 backdrop-blur-xl flex items-center justify-center p-4">
+        <div class="bg-slate-900/95 border-2 border-indigo-400/70 rounded-3xl max-w-md w-full p-6 md:p-8 shadow-[0_25px_70px_rgba(0,0,0,0.9)] text-center space-y-5">
+            <div class="w-16 h-16 mx-auto rounded-2xl bg-indigo-500/20 border border-indigo-400/50 flex items-center justify-center text-3xl shadow-inner">
+                🙈
+            </div>
+            <div>
+                <div class="inline-block px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/40 text-indigo-300 text-xs font-bold mb-2">
+                    手牌已安全隱藏 • 請傳遞裝置
+                </div>
+                <h2 class="text-xl md:text-2xl font-black text-white">
+                    請將裝置交給下一位玩家
+                </h2>
+                <div id="pass-next-player-name" class="mt-2 text-2xl md:text-3xl font-black text-amber-400 tracking-wide">
+                    玩家 2
+                </div>
+            </div>
+
+            <div id="pass-last-action-box" class="bg-slate-800/80 border border-slate-700 rounded-2xl px-4 py-2.5 text-xs text-slate-300">
+                上一位玩家已完成回合
+            </div>
+
+            <button type="button" id="btn-confirm-pass-device" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-base md:text-lg shadow-xl shadow-emerald-500/25 transition transform active:scale-95 cursor-pointer">
+                ✔ 我已接過裝置，開始出牌！
+            </button>
+        </div>
     </div>
 
     <!-- ==================== 3. 結算計分板 Modal ==================== -->
@@ -762,59 +889,34 @@
         </div>
     </div>
 
-    <!-- ==================== 3.5 本地多人傳機防偷看遮罩 Modal ==================== -->
-    <div id="passplay-cover-modal" class="hidden fixed inset-0 z-50 bg-[#051a14]/98 backdrop-blur-xl flex items-center justify-center p-4">
-        <div class="bg-slate-900/95 border-2 border-indigo-400/70 rounded-3xl max-w-md w-full p-6 md:p-8 shadow-[0_20px_70px_rgba(0,0,0,0.9)] text-center space-y-5">
-            <div class="w-16 h-16 mx-auto rounded-2xl bg-indigo-500/20 border border-indigo-400/50 flex items-center justify-center text-4xl shadow-inner">
-                📱
-            </div>
-            <div>
-                <div class="text-xs font-bold uppercase tracking-widest text-indigo-300 mb-1">手牌已安全隱藏 • 請傳遞裝置</div>
-                <h2 class="text-xl md:text-2xl font-black text-white">請將裝置交給下一位玩家</h2>
-                <div class="mt-3 py-2.5 px-4 rounded-2xl bg-amber-500/15 border border-amber-400/50">
-                    <span class="text-xs text-amber-200/80 block">下一位出牌玩家</span>
-                    <span id="passplay-next-player-name" class="text-2xl md:text-3xl font-black text-amber-300 tracking-wide">玩家 2</span>
-                </div>
-            </div>
-            <p id="passplay-last-action-hint" class="text-xs text-emerald-300/90 bg-slate-800/80 py-2 px-3 rounded-xl border border-slate-700">
-                上一位玩家已完成回合
-            </p>
-            <button type="button" id="btn-passplay-confirm" class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-base md:text-lg shadow-lg shadow-emerald-500/30 transition transform active:scale-95 cursor-pointer">
-                ✔ 我已接過裝置，開始出牌！
-            </button>
-        </div>
-    </div>
-
     <!-- ==================== 4. 規則說明 Modal ==================== -->
     <div id="rules-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-xl w-full p-5 md:p-6 shadow-2xl flex flex-col max-h-[85vh]">
             <div class="flex items-center justify-between pb-3 border-b border-slate-800">
-                <h3 class="text-lg md:text-xl font-black text-amber-300">Rummikub 拉密數字牌規則</h3>
+                <h3 class="text-lg md:text-xl font-black text-amber-300">Rummikub 拉密數字牌規則與操作</h3>
                 <button type="button" id="btn-close-rules" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold cursor-pointer">✕</button>
             </div>
             <div class="overflow-y-auto py-3.5 space-y-3 text-xs md:text-sm text-slate-300 leading-relaxed pr-1">
                 <p><strong class="text-white">1. 遊戲目標：</strong>成為第一位將手中所有牌出完並喊出「Rummikub」的玩家。</p>
-                <p><strong class="text-white">2. 合法牌組（每組至少 3 張，放入後自動智慧排序）：</strong><br>
-                • <span class="text-amber-300 font-bold">順子 (Run)</span>：同顏色、數字連續的牌（如紅 4-5-6）。1 只能接 2，不可接在 13 後面。<br>
-                • <span class="text-amber-300 font-bold">群組 (Group)</span>：同數字、顏色完全不同的 3 或 4 張牌（如紅 7、藍 7、黃 7）。</p>
-                <p><strong class="text-white">3. 破冰規則（≥ 30 分）：</strong><br>
-                每位玩家首次出牌時，必須<strong>只用自己手牌</strong>組成合法牌組，且點數總和<strong>至少 30 分</strong>。破冰前不可動用桌面上的牌。</p>
-                <p><strong class="text-white">4. 破冰後自由重組：</strong><br>
-                破冰成功後，可隨意拆解、重組、延伸桌面上的任何牌組，只要回合結束時桌面上所有牌組皆合法，且你至少打出 1 張手牌即可。</p>
-                <p><strong class="text-white">5. 百搭牌 (Joker)：</strong><br>
-                可代替任意牌。若你用手牌替換桌面上的百搭牌，該百搭牌必須在<strong>同一回合</strong>繼續留在桌面新牌組中，不可收回手牌。</p>
-                <p><strong class="text-white">6. 6 人擴充適配：</strong><br>
-                當人數達 5～6 人時，系統自動啟用 3 套牌（共 159 張，含 3 張百搭牌），確保每位玩家起始 14 張後仍有充足公用牌庫。</p>
+                <p><strong class="text-white">2. 合法牌組（組內自動智慧排序）：</strong><br>
+                • <span class="text-amber-300 font-bold">順子 (Run)</span>：同顏色、數字連續的 3～13 張牌，放入後自動由小到大排列並讓百搭牌補位。<br>
+                • <span class="text-amber-300 font-bold">群組 (Group)</span>：同數字、花色互異的 3 或 4 張牌，自動依紅、藍、黃、黑排序。</p>
+                <p><strong class="text-white">3. 單張撤回與全部撤回：</strong><br>
+                • 本回合新打出的牌右上角有<span class="text-emerald-400 font-bold">綠點</span>、左上角有紅色 <span class="text-rose-400 font-bold">↩</span> 鈕，點擊即可單張飛回手牌架；或點擊「↺ 全部撤回」將整回合操作飛回還原。</p>
+                <p><strong class="text-white">4. 破冰規則（≥ 30 分）：</strong><br>
+                首次出牌必須<strong>只用自己手牌</strong>組成合法牌組，且點數總和<strong>至少 30 分</strong>。破冰後即可自由拆解重組桌面所有牌組。</p>
+                <p><strong class="text-white">5. 雲端即時觀戰試排：</strong><br>
+                線上多人模式下，對手在嘗試排牌時會呈現<strong>琥珀色虛線呼吸光影</strong>，按下確認出牌後轉為<strong>實心定案狀態</strong>。</p>
             </div>
             <button type="button" id="btn-close-rules-bottom" class="w-full py-2.5 rounded-xl bg-amber-500 text-slate-950 font-bold text-sm mt-2 cursor-pointer">我知道了</button>
         </div>
     </div>
 
-    <!-- ==================== 核心遊戲邏輯 ==================== -->
+    <!-- ==================== 核心遊戲邏輯（完整無省略） ==================== -->
     <script>
     document.addEventListener('DOMContentLoaded', () => {
         // ==========================================
-        // 1. 基礎常數、卡牌定義與音效合成器
+        // 1. 基礎常數、卡牌定義、音效與飛牌特效引擎
         // ==========================================
         const COLORS = ['red', 'blue', 'yellow', 'black'];
         const COLOR_ORDER = { red: 0, blue: 1, yellow: 2, black: 3 };
@@ -839,6 +941,7 @@
             }, 2600);
         }
 
+        // Web Audio API 擬真拉密牌碰撞與提示音效
         const sfx = {
             ctx: null,
             muted: false,
@@ -873,6 +976,7 @@
                 } catch (e) {}
             },
             playDraw() { this.playTileClack(0.85); },
+            playRecall() { this.playTileClack(0.75); },
             playSuccess() {
                 if (this.muted) return;
                 this.init();
@@ -933,7 +1037,211 @@
         };
 
         // ==========================================
-        // 2. 牌庫生成、組合內自動排序與核心規則驗證引擎
+        // 全模式統一飛牌動態特效引擎（發牌 / 抽牌 / 出牌 / 撤回飛回）
+        // ==========================================
+        function getPlayerBadgeRect(playerUid) {
+            if (playerUid) {
+                const badge = document.querySelector(`[data-player-badge="${playerUid}"]`);
+                if (badge) return badge.getBoundingClientRect();
+            }
+            const bar = $('game-players-bar');
+            if (bar) return bar.getBoundingClientRect();
+            return { left: window.innerWidth * 0.5, top: 20, width: 40, height: 24 };
+        }
+
+        function getDeckRect() {
+            const box = $('deck-counter-box');
+            if (box) return box.getBoundingClientRect();
+            return { left: 24, top: 18, width: 44, height: 28 };
+        }
+
+        function getRackRect() {
+            const rack = $('player-rack');
+            if (rack) return rack.getBoundingClientRect();
+            return { left: window.innerWidth * 0.5 - 30, top: window.innerHeight - 90, width: 60, height: 44 };
+        }
+
+        function captureAllTileRects() {
+            const map = new Map();
+            document.querySelectorAll('.rummi-tile[data-tile-id]').forEach((el) => {
+                const rect = el.getBoundingClientRect();
+                if (rect.width > 0 && rect.height > 0) {
+                    map.set(el.dataset.tileId, rect);
+                }
+            });
+            return map;
+        }
+
+        function flyTileGhost({ tile = null, fromRect, toRect, duration = 360, delay = 0, isBack = false }) {
+            const layer = $('fly-animation-layer');
+            if (!layer || !fromRect || !toRect) return;
+
+            const startW = Math.max(22, Math.min(44, fromRect.width || 30));
+            const startH = Math.max(32, Math.min(60, fromRect.height || 42));
+            const endW = Math.max(22, Math.min(44, toRect.width || 30));
+            const endH = Math.max(32, Math.min(60, toRect.height || 42));
+
+            const startX = fromRect.left + (fromRect.width - startW) / 2;
+            const startY = fromRect.top + (fromRect.height - startH) / 2;
+            const endX = toRect.left + (toRect.width - endW) / 2;
+            const endY = toRect.top + (toRect.height - endH) / 2;
+
+            if (Math.hypot(endX - startX, endY - startY) < 6) return;
+
+            const ghost = document.createElement('div');
+            ghost.className = `flying-tile-ghost ${isBack || !tile ? 'tile-back' : ''}`;
+            ghost.style.width = `${endW}px`;
+            ghost.style.height = `${endH}px`;
+            ghost.style.left = '0px';
+            ghost.style.top = '0px';
+            ghost.style.opacity = delay > 0 ? '0' : '1';
+
+            if (!isBack && tile) {
+                if (tile.isJoker) {
+                    const jokerColor = tile.color === 'red' ? '#dc2626' : '#1e293b';
+                    ghost.innerHTML = `<span class="font-num font-black text-xs md:text-base" style="color:${jokerColor}">☺</span>`;
+                } else {
+                    ghost.innerHTML = `
+                        <span class="tile-number tile-${tile.color}">${tile.number}</span>
+                        <div class="tile-oval"><span class="tile-dot" style="background-color: var(--color-${tile.color});"></span></div>
+                    `;
+                }
+            } else {
+                ghost.innerHTML = `<span class="text-[10px] text-amber-300 font-num font-black">R</span>`;
+            }
+
+            layer.appendChild(ghost);
+
+            const scaleStartX = startW / endW;
+            const scaleStartY = startH / endH;
+            const midX = (startX + endX) / 2;
+            const midY = Math.min(startY, endY) - 24;
+
+            const anim = ghost.animate([
+                {
+                    transform: `translate3d(${startX}px, ${startY}px, 0) scale(${scaleStartX}, ${scaleStartY}) rotate(-6deg)`,
+                    opacity: 0.92
+                },
+                {
+                    transform: `translate3d(${midX}px, ${midY}px, 0) scale(1.08) rotate(3deg)`,
+                    opacity: 1,
+                    offset: 0.55
+                },
+                {
+                    transform: `translate3d(${endX}px, ${endY}px, 0) scale(1, 1) rotate(0deg)`,
+                    opacity: 0.98
+                }
+            ], {
+                duration,
+                delay,
+                easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                fill: 'forwards'
+            });
+
+            anim.onfinish = () => ghost.remove();
+            anim.oncancel = () => ghost.remove();
+        }
+
+        function animateBoardDiff(prevBoard, nextBoard, prevRectMap, fallbackSourceRect, fallbackTargetRect = null) {
+            if (!prevRectMap) return;
+            const prevIds = new Set();
+            (prevBoard || []).forEach(g => (g.tiles || []).forEach(t => prevIds.add(t.id)));
+
+            const nextIds = new Set();
+            const nextTileObjMap = new Map();
+            (nextBoard || []).forEach(g => (g.tiles || []).forEach(t => {
+                nextIds.add(t.id);
+                nextTileObjMap.set(t.id, t);
+            }));
+
+            let delayStep = 0;
+            // 1. 新飛上桌面的牌（或桌內移動位置的牌）
+            nextIds.forEach((tileId) => {
+                const targetEl = document.querySelector(`.board-group .rummi-tile[data-tile-id="${tileId}"]`);
+                if (!targetEl) return;
+                const toRect = targetEl.getBoundingClientRect();
+                if (!toRect || toRect.width === 0) return;
+
+                const fromRect = prevRectMap.get(tileId) || fallbackSourceRect;
+                if (!fromRect) return;
+
+                const tileObj = nextTileObjMap.get(tileId);
+                targetEl.style.opacity = '0';
+                setTimeout(() => { targetEl.style.opacity = ''; }, 360 + delayStep);
+
+                flyTileGhost({
+                    tile: tileObj,
+                    fromRect,
+                    toRect,
+                    duration: 360,
+                    delay: delayStep,
+                    isBack: false
+                });
+                delayStep = Math.min(240, delayStep + 32);
+            });
+
+            // 2. 從桌面被撤回（消失）的牌 -> 飛回手牌架或對手頭像徽章！
+            if (fallbackTargetRect) {
+                let recallDelay = 0;
+                (prevBoard || []).forEach(g => (g.tiles || []).forEach(t => {
+                    if (!nextIds.has(t.id)) {
+                        const fromRect = prevRectMap.get(t.id);
+                        if (fromRect) {
+                            flyTileGhost({
+                                tile: t,
+                                fromRect,
+                                toRect: fallbackTargetRect,
+                                duration: 340,
+                                delay: recallDelay,
+                                isBack: false
+                            });
+                            recallDelay = Math.min(220, recallDelay + 28);
+                        }
+                    }
+                }));
+            }
+        }
+
+        function animateDealHandTiles(tiles) {
+            const deckRect = getDeckRect();
+            const list = (tiles || []).slice(0, 14);
+            list.forEach((t, idx) => {
+                const targetEl = document.querySelector(`#player-rack .rummi-tile[data-tile-id="${t.id}"]`);
+                if (!targetEl) return;
+                const toRect = targetEl.getBoundingClientRect();
+                if (!toRect || toRect.width === 0) return;
+                targetEl.style.opacity = '0';
+                const d = idx * 35;
+                setTimeout(() => { targetEl.style.opacity = '1'; }, d + 320);
+                flyTileGhost({
+                    tile: t,
+                    fromRect: deckRect,
+                    toRect,
+                    duration: 330,
+                    delay: d,
+                    isBack: false
+                });
+            });
+        }
+
+        function animateOpponentDraw(playerUid, count = 1) {
+            const deckRect = getDeckRect();
+            const badgeRect = getPlayerBadgeRect(playerUid);
+            const n = Math.min(3, Math.max(1, count));
+            for (let i = 0; i < n; i++) {
+                flyTileGhost({
+                    tile: null,
+                    fromRect: deckRect,
+                    toRect: badgeRect,
+                    duration: 360,
+                    delay: i * 90,
+                    isBack: true
+                });
+            }
+        }
+
+        // ==========================================
+        // 2. 牌庫生成、組合內自動智慧排序與規則驗證引擎
         // ==========================================
         function createDeck(sets = 2) {
             const deck = [];
@@ -964,44 +1272,53 @@
         }
 
         /**
-         * 組合內牌張自動智慧排序：
-         * - 群組（同數字異色）：依紅、藍、黃、黑花色順序排列，百搭牌放末尾
-         * - 順子（同花色連續）：數字由小到大排列，百搭牌自動補進中間缺號位置
+         * 組合內自動智慧排序函式
          */
         function autoSortMeldGroup(tiles) {
-            if (!Array.isArray(tiles) || tiles.length <= 1) return tiles;
-            const nonJokers = tiles.filter(t => !t.isJoker);
-            const jokers = tiles.filter(t => t.isJoker);
-            if (nonJokers.length === 0) return tiles;
+            if (!Array.isArray(tiles) || tiles.length <= 1) return tiles || [];
 
-            const isSameNumber = nonJokers.every(t => t.number === nonJokers[0].number);
-            if (isSameNumber && tiles.length <= 4) {
-                const sortedNonJokers = [...nonJokers].sort((a, b) => COLOR_ORDER[a.color] - COLOR_ORDER[b.color]);
-                return [...sortedNonJokers, ...jokers];
+            const jokers = tiles.filter(t => t.isJoker);
+            const normals = tiles.filter(t => !t.isJoker);
+
+            if (normals.length === 0) return [...tiles];
+            if (normals.length === 1) {
+                return [normals[0], ...jokers];
             }
 
-            const isSameColor = nonJokers.every(t => t.color === nonJokers[0].color);
-            if (isSameColor) {
-                const sortedNonJokers = [...nonJokers].sort((a, b) => a.number - b.number);
-                const remainingJokers = [...jokers];
-                const result = [sortedNonJokers[0]];
+            const firstNum = normals[0].number;
+            const isSameNumberGroup = normals.every(t => t.number === firstNum);
+            if (isSameNumberGroup) {
+                const sortedNormals = [...normals].sort((a, b) => COLOR_ORDER[a.color] - COLOR_ORDER[b.color]);
+                return [...sortedNormals, ...jokers];
+            }
 
-                for (let i = 1; i < sortedNonJokers.length; i++) {
-                    const prevNum = result[result.length - 1].number ?? (sortedNonJokers[i - 1].number);
-                    const currTile = sortedNonJokers[i];
-                    const gap = currTile.number - prevNum - 1;
-                    if (gap > 0 && remainingJokers.length >= gap) {
-                        for (let g = 0; g < gap; g++) {
-                            result.push(remainingJokers.shift());
+            const firstColor = normals[0].color;
+            const isSameColorRun = normals.every(t => t.color === firstColor);
+            if (isSameColorRun) {
+                const sortedNormals = [...normals].sort((a, b) => a.number - b.number);
+                const result = [];
+                let remainingJokers = [...jokers];
+
+                for (let i = 0; i < sortedNormals.length; i++) {
+                    const curr = sortedNormals[i];
+                    if (i > 0) {
+                        const prev = sortedNormals[i - 1];
+                        const gap = curr.number - prev.number - 1;
+                        if (gap > 0 && remainingJokers.length > 0) {
+                            const fillCount = Math.min(gap, remainingJokers.length);
+                            for (let k = 0; k < fillCount; k++) {
+                                result.push(remainingJokers.shift());
+                            }
                         }
                     }
-                    result.push(currTile);
+                    result.push(curr);
                 }
 
                 while (remainingJokers.length > 0) {
-                    const lastNonJoker = sortedNonJokers[sortedNonJokers.length - 1];
-                    const currentMax = lastNonJoker.number + (jokers.length - remainingJokers.length);
-                    if (currentMax < 13) {
+                    const lastNormal = sortedNormals[sortedNormals.length - 1];
+                    const lastPlaced = result[result.length - 1];
+                    const effectiveMax = lastPlaced.isJoker ? lastNormal.number + 1 : lastPlaced.number;
+                    if (effectiveMax < 13) {
                         result.push(remainingJokers.shift());
                     } else {
                         result.unshift(remainingJokers.shift());
@@ -1010,12 +1327,13 @@
                 return result;
             }
 
-            return [...tiles].sort((a, b) => {
-                if (a.isJoker) return 1;
-                if (b.isJoker) return -1;
-                if (COLOR_ORDER[a.color] !== COLOR_ORDER[b.color]) return COLOR_ORDER[a.color] - COLOR_ORDER[b.color];
+            const mixedSorted = [...normals].sort((a, b) => {
+                if (COLOR_ORDER[a.color] !== COLOR_ORDER[b.color]) {
+                    return COLOR_ORDER[a.color] - COLOR_ORDER[b.color];
+                }
                 return a.number - b.number;
             });
+            return [...mixedSorted, ...jokers];
         }
 
         function validateMeld(tiles) {
@@ -1028,11 +1346,10 @@
                 return { valid: false, points: 0, reason: '牌組不能全由百搭牌組成' };
             }
 
-            // 1. 檢查「群組 (Group)」
+            // 1. 檢查群組 (Group)
             if (tiles.length <= 4) {
                 const targetNumber = nonJokers[0].number;
-                const allSameNumber = nonJokers.every(t => t.number === targetNumber);
-                if (allSameNumber) {
+                if (nonJokers.every(t => t.number === targetNumber)) {
                     const colorsSeen = new Set();
                     let duplicateColor = false;
                     for (const t of nonJokers) {
@@ -1043,24 +1360,18 @@
                         colorsSeen.add(t.color);
                     }
                     if (!duplicateColor) {
-                        return {
-                            valid: true,
-                            type: 'group',
-                            points: targetNumber * tiles.length
-                        };
+                        return { valid: true, type: 'group', points: targetNumber * tiles.length };
                     }
                 }
             }
 
-            // 2. 檢查「順子 (Run)」
+            // 2. 檢查順子 (Run)
             if (tiles.length <= 13) {
                 const targetColor = nonJokers[0].color;
-                const allSameColor = nonJokers.every(t => t.color === targetColor);
-                if (allSameColor) {
-                    let firstNonJokerIdx = tiles.findIndex(t => !t.isJoker);
-                    let firstNumber = tiles[firstNonJokerIdx].number;
-                    let startNumber = firstNumber - firstNonJokerIdx;
-                    let endNumber = startNumber + tiles.length - 1;
+                if (nonJokers.every(t => t.color === targetColor)) {
+                    const firstNonJokerIdx = tiles.findIndex(t => !t.isJoker);
+                    const startNumber = tiles[firstNonJokerIdx].number - firstNonJokerIdx;
+                    const endNumber = startNumber + tiles.length - 1;
 
                     if (startNumber >= 1 && endNumber <= 13) {
                         let sequenceValid = true;
@@ -1075,11 +1386,7 @@
                             pointsSum += expectedNum;
                         }
                         if (sequenceValid) {
-                            return {
-                                valid: true,
-                                type: 'run',
-                                points: pointsSum
-                            };
+                            return { valid: true, type: 'run', points: pointsSum };
                         }
                     }
                 }
@@ -1089,7 +1396,7 @@
         }
 
         // ==========================================
-        // 3. Firebase Realtime Database 雲端即時連線與狀態管理
+        // 3. Firebase Realtime Database 雲端即時連線與同步引擎
         // ==========================================
         const firebaseConfig = {
             apiKey: "AIzaSyA7qhprtdLuaLTym8qkNAAy-muXPL6W9W0",
@@ -1133,7 +1440,7 @@
 
         const net = {
             firebaseConnected: false,
-            mode: 'none',
+            mode: 'none',           // 'none' | 'cloud' | 'local' | 'passplay'
             roomRef: null,
             roomListener: null,
             presenceRef: null
@@ -1142,6 +1449,9 @@
         const state = {
             roomId: null,
             roomData: null,
+            activeLocalSeatUid: currentUser.uid,
+            awaitingPassConfirm: false,
+            lastPassMsg: '',
             turnSnapshot: null,
             workingBoard: [],
             workingHand: [],
@@ -1152,74 +1462,17 @@
             remainingSeconds: 60,
             lastTurnKey: null,
             botTimeout: null,
-            isPassPlay: false,
-            passPlayPendingCover: false,
-            prevBoardTileMap: new Map(), // 記錄上一次同步的桌面牌張座標，用於全模式飛牌動畫
-            prevHandIds: new Set()       // 記錄上一次同步的手牌 ID，用於發牌/抽牌飛入動畫
+            lastObservedBoardSig: '',
+            lastObservedDraftSig: '',
+            draftSyncTimer: null,
+            justCommittedTileIds: new Set()
         };
 
-        /**
-         * 通用飛牌特效引擎：支援「單人 AI」、「本地傳機」與「雲端多人」三種模式
-         */
-        function animateTileFlight(tile, fromRect, toRect, delayMs = 0, faceDown = false) {
-            if (!fromRect || !toRect) return;
-            setTimeout(() => {
-                const ghost = document.createElement('div');
-                const w = Math.max(24, Math.min(44, toRect.width || 30));
-                const h = Math.max(36, Math.min(60, toRect.height || 42));
-
-                if (faceDown) {
-                    ghost.className = 'flying-tile-ghost rounded-md border border-amber-400/70 bg-gradient-to-br from-emerald-800 to-teal-950 flex items-center justify-center';
-                    ghost.innerHTML = `<span class="text-amber-300 font-num font-bold text-xs">R</span>`;
-                } else {
-                    ghost.className = 'rummi-tile flying-tile-ghost';
-                    if (tile && tile.isJoker) {
-                        const jokerColor = tile.color === 'red' ? '#dc2626' : '#1e293b';
-                        ghost.innerHTML = `<span class="font-num font-bold text-xs" style="color:${jokerColor}">☺</span>`;
-                    } else if (tile) {
-                        ghost.innerHTML = `
-                            <span class="tile-number tile-${tile.color}">${tile.number}</span>
-                            <div class="tile-oval"><span class="tile-dot" style="background-color: var(--color-${tile.color});"></span></div>
-                        `;
-                    }
-                }
-
-                ghost.style.width = `${w}px`;
-                ghost.style.height = `${h}px`;
-                ghost.style.left = `${fromRect.left + (fromRect.width - w) / 2}px`;
-                ghost.style.top = `${fromRect.top + (fromRect.height - h) / 2}px`;
-                ghost.style.transform = 'scale(1.15) rotate(-6deg)';
-                document.body.appendChild(ghost);
-
-                requestAnimationFrame(() => {
-                    requestAnimationFrame(() => {
-                        ghost.style.left = `${toRect.left + (toRect.width - w) / 2}px`;
-                        ghost.style.top = `${toRect.top + (toRect.height - h) / 2}px`;
-                        ghost.style.transform = 'scale(1) rotate(0deg)';
-                    });
-                });
-
-                setTimeout(() => {
-                    ghost.style.opacity = '0';
-                    setTimeout(() => ghost.remove(), 220);
-                }, 400);
-            }, delayMs);
-        }
-
-        function captureCurrentTileRects() {
-            const boardRects = new Map();
-            document.querySelectorAll('#board-groups-container .rummi-tile').forEach(el => {
-                if (el.dataset.tileId) {
-                    boardRects.set(el.dataset.tileId, el.getBoundingClientRect());
-                }
-            });
-            const handRects = new Map();
-            document.querySelectorAll('#player-rack .rummi-tile').forEach(el => {
-                if (el.dataset.tileId) {
-                    handRects.set(el.dataset.tileId, el.getBoundingClientRect());
-                }
-            });
-            return { boardRects, handRects };
+        function getActiveViewerUid() {
+            if (net.mode === 'passplay') {
+                return state.activeLocalSeatUid;
+            }
+            return currentUser.uid;
         }
 
         function updateNetworkBadges(text, statusType = 'ok') {
@@ -1245,12 +1498,12 @@
                         : 'text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 font-bold';
             }
             if (gameBadge) {
-                if (state.isPassPlay) {
-                    gameBadge.textContent = '📱 本地多人傳機';
-                } else if (net.mode === 'local') {
-                    gameBadge.textContent = '⚡ 單機模式';
+                if (net.mode === 'local') {
+                    gameBadge.textContent = '⚡ 單人 AI 模式';
+                } else if (net.mode === 'passplay') {
+                    gameBadge.textContent = '📱 本地傳機同樂';
                 } else if (net.firebaseConnected) {
-                    gameBadge.textContent = '🟢 雲端已連線';
+                    gameBadge.textContent = '🟢 雲端即時觀戰';
                 } else {
                     gameBadge.textContent = '🟡 重連中...';
                 }
@@ -1274,6 +1527,7 @@
         }
 
         function detachRoomListeners() {
+            clearTimeout(state.draftSyncTimer);
             if (net.roomRef && net.roomListener) {
                 try { net.roomRef.off('value', net.roomListener); } catch (e) {}
             }
@@ -1295,7 +1549,7 @@
                 const isConnected = snap.val() === true;
                 net.firebaseConnected = isConnected;
                 if (isConnected) {
-                    updateNetworkBadges('🟢 Firebase 雲端已連線（支援跨手機與斷線重連）', 'ok');
+                    updateNetworkBadges('🟢 Firebase 雲端已連線（支援跨手機與即時觀戰試排）', 'ok');
                     if (state.roomId && net.mode === 'cloud') {
                         registerPlayerPresence(state.roomId);
                     }
@@ -1304,7 +1558,7 @@
                 }
             });
         } else {
-            updateNetworkBadges('🔴 離線模式（支援單人 AI 與本地多人傳機）', 'offline');
+            updateNetworkBadges('🔴 離線模式（僅支援本機單人與本地傳機）', 'offline');
         }
 
         function registerPlayerPresence(roomId) {
@@ -1326,23 +1580,62 @@
             } catch (e) {}
         }
 
-        // 嚴格正規化房間資料並過濾無效的 undefined 玩家節點
+        // ==========================================
+        // 雲端「即時嘗試排牌（Live Draft）」節流同步器
+        // ==========================================
+        function broadcastLiveDraftIfNeeded(immediate = false) {
+            if (net.mode !== 'cloud' || !fbDb || !state.roomId || !getIsMyTurn()) return;
+            clearTimeout(state.draftSyncTimer);
+
+            const doSync = () => {
+                if (net.mode !== 'cloud' || !fbDb || !state.roomId || !getIsMyTurn()) return;
+                const room = state.roomData;
+                const snapshotHandIds = new Set((state.turnSnapshot?.hand || []).map(h => h.id));
+                const draftNewHandIds = [];
+                (state.workingBoard || []).forEach(g => {
+                    (g.tiles || []).forEach(t => {
+                        if (snapshotHandIds.has(t.id)) {
+                            draftNewHandIds.push(t.id);
+                        }
+                    });
+                });
+
+                fbDb.ref(`rooms/${state.roomId}/liveDraft`).set({
+                    turnNumber: room.turnNumber,
+                    actorUid: currentUser.uid,
+                    board: JSON.parse(JSON.stringify(state.workingBoard || [])),
+                    draftHandIds: draftNewHandIds,
+                    updatedAt: Date.now()
+                }).catch(() => {});
+            };
+
+            if (immediate) {
+                doSync();
+            } else {
+                state.draftSyncTimer = setTimeout(doSync, 200);
+            }
+        }
+
         function normalizeRoomSnapshot(raw) {
             if (!raw || typeof raw !== 'object') return null;
-            const rawPlayers = raw.players || {};
-            const cleanPlayersMap = {};
-            const entries = Array.isArray(rawPlayers) ? rawPlayers.map((v, idx) => [v?.uid || String(idx), v]) : Object.entries(rawPlayers);
 
-            for (const [key, p] of entries) {
-                if (!p || typeof p !== 'object') continue;
-                const validUid = p.uid || (key && key !== 'undefined' && key !== 'null' ? key : null);
-                if (!validUid || validUid === 'undefined' || validUid === 'null') continue;
-                if (typeof p.name !== 'string' || !p.name.trim()) continue;
-                cleanPlayersMap[validUid] = {
-                    ...p,
-                    uid: validUid,
-                    name: p.name.trim()
-                };
+            const cleanPlayersMap = {};
+            const rawPlayers = raw.players || {};
+
+            if (Array.isArray(rawPlayers)) {
+                rawPlayers.forEach((p, idx) => {
+                    if (p && typeof p === 'object' && typeof p.uid === 'string' && p.uid && p.uid !== 'undefined' && typeof p.name === 'string' && p.name.trim()) {
+                        cleanPlayersMap[p.uid] = { ...p, seatOrder: p.seatOrder ?? idx };
+                    }
+                });
+            } else if (typeof rawPlayers === 'object') {
+                Object.entries(rawPlayers).forEach(([key, p]) => {
+                    if (!key || key === 'undefined' || !p || typeof p !== 'object') return;
+                    const uid = (typeof p.uid === 'string' && p.uid && p.uid !== 'undefined') ? p.uid : key;
+                    if (!uid || uid === 'undefined') return;
+                    if (typeof p.name !== 'string' || !p.name.trim()) return;
+                    cleanPlayersMap[uid] = { ...p, uid };
+                });
             }
 
             const playersArr = Object.values(cleanPlayersMap).sort((a, b) => (a.seatOrder ?? 0) - (b.seatOrder ?? 0));
@@ -1352,7 +1645,8 @@
                 players: playersArr,
                 hands: raw.hands || {},
                 board: Array.isArray(raw.board) ? raw.board : [],
-                deck: Array.isArray(raw.deck) ? raw.deck : []
+                deck: Array.isArray(raw.deck) ? raw.deck : [],
+                liveDraft: raw.liveDraft || null
             };
         }
 
@@ -1447,19 +1741,21 @@
                 return;
             }
 
-            const baseMap = state.roomData.playersMap ? JSON.parse(JSON.stringify(state.roomData.playersMap)) : {};
-            const nextRaw = {
-                ...JSON.parse(JSON.stringify(state.roomData)),
-                players: baseMap
+            const baseRaw = {
+                ...state.roomData,
+                players: JSON.parse(JSON.stringify(state.roomData.playersMap || {}))
             };
-            delete nextRaw.playersMap;
+            delete baseRaw.playersMap;
 
+            const nextRaw = JSON.parse(JSON.stringify(baseRaw));
             for (const [key, val] of Object.entries(partialData)) {
                 if (key.includes('.')) {
                     const parts = key.split('.');
                     let target = nextRaw;
                     for (let i = 0; i < parts.length - 1; i++) {
-                        if (!target[parts[i]]) target[parts[i]] = {};
+                        if (!target[parts[i]] || typeof target[parts[i]] !== 'object') {
+                            target[parts[i]] = {};
+                        }
                         target = target[parts[i]];
                     }
                     const lastKey = parts[parts.length - 1];
@@ -1478,7 +1774,7 @@
         }
 
         // ==========================================
-        // 4. 大廳、建房、單人 AI 與本地多人傳機模式
+        // 4. 大廳、建房、加入與斷線重連管理
         // ==========================================
         function generateRoomCode() {
             const chars = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -1493,8 +1789,8 @@
             try { localStorage.setItem(PLAYER_NAME_KEY, name); } catch (e) {}
         }
 
-        function createInitialRoomPayload(roomId, hostName, aiCount = 0) {
-            const botNames = ['阿爾法AI', '拉密小智', '算牌大師', '幸運星Bot', '數字獵人'];
+        function createInitialRoomPayload(roomId, hostName, aiCount = 0, turnTime = 60, aiLevel = 'grandmaster') {
+            const botNames = ['宗師阿爾法', '拉密小智', '算牌大師', '幸運星Bot', '數字獵人'];
             const playersMap = {
                 [currentUser.uid]: {
                     uid: currentUser.uid,
@@ -1532,213 +1828,189 @@
                 createdAt: Date.now(),
                 updatedAt: Date.now(),
                 settings: {
-                    turnTime: 60,
+                    turnTime,
                     deckMode: 'auto',
-                    aiDifficulty: 'normal'
+                    aiLevel
                 },
                 players: playersMap,
                 hands: {},
                 board: [],
+                liveDraft: null,
                 deck: [],
                 turnIndex: 0,
                 turnNumber: 0,
                 turnStartedAt: Date.now(),
                 winnerId: null,
-                lastActionMsg: '雲端房間已建立！'
+                lastActionMsg: '房間已建立！'
             };
         }
 
         // ① 「⚡ 快速單人對戰 AI」一鍵本地開局
         $('btn-quick-ai').addEventListener('click', () => {
-            try {
-                sfx.init();
-                detachRoomListeners();
-                state.isPassPlay = false;
-                state.passPlayPendingCover = false;
-                $('passplay-cover-modal').classList.add('hidden');
-                const name = $('player-name-input').value.trim() || `玩家_${Math.floor(100 + Math.random() * 899)}`;
-                $('player-name-input').value = name;
-                savePlayerName(name);
+            sfx.init();
+            detachRoomListeners();
+            const name = $('player-name-input').value.trim() || `玩家_${Math.floor(100 + Math.random() * 899)}`;
+            $('player-name-input').value = name;
+            savePlayerName(name);
 
-                const aiCount = parseInt($('quick-ai-count').value, 10) || 3;
-                const turnTime = parseInt($('quick-ai-time').value, 10);
-                const aiDifficulty = $('quick-ai-difficulty').value || 'normal';
-                const roomId = generateRoomCode();
-                const rawRoom = createInitialRoomPayload(roomId, name, aiCount);
-                rawRoom.settings.turnTime = Number.isNaN(turnTime) ? 60 : turnTime;
-                rawRoom.settings.aiDifficulty = aiDifficulty;
+            const aiCount = parseInt($('quick-ai-count').value, 10) || 3;
+            const aiLevel = $('quick-ai-level').value || 'grandmaster';
+            const turnTime = parseInt($('quick-turn-time').value, 10);
+            const safeTurnTime = Number.isNaN(turnTime) ? 60 : turnTime;
 
-                const diffLabels = { easy: '新手', normal: '標準', hard: '大師', grandmaster: '👑 宗師' };
-                net.mode = 'local';
-                state.roomId = roomId;
-                state.roomData = normalizeRoomSnapshot(rawRoom);
-                updateNetworkBadges(`⚡ 單人對戰（${diffLabels[aiDifficulty] || '標準'} AI）`, 'ok');
-                startNewMatch();
-            } catch (err) {
-                console.error('Quick AI start error:', err);
-                showToast('開局發生錯誤，請再試一次', 'error');
-            }
+            const roomId = generateRoomCode();
+            const rawRoom = createInitialRoomPayload(roomId, name, aiCount, safeTurnTime, aiLevel);
+
+            net.mode = 'local';
+            state.roomId = roomId;
+            state.activeLocalSeatUid = currentUser.uid;
+            state.awaitingPassConfirm = false;
+            state.roomData = normalizeRoomSnapshot(rawRoom);
+
+            const levelLabel = { easy: '新手', normal: '標準', hard: '大師', grandmaster: '👑宗師' }[aiLevel] || '宗師';
+            updateNetworkBadges(`⚡ 單人對戰 (${levelLabel} AI)`, 'ok');
+            startNewMatch();
         });
 
-        // ①-B 「📱 本地多人傳機同樂 (Pass & Play)」座位設定渲染與開局
-        function renderPassPlaySeats() {
-            const container = $('passplay-seats-container');
-            if (!container) return;
-            const total = parseInt($('passplay-total-count').value, 10) || 2;
-            const existingValues = [];
-            container.querySelectorAll('[data-seat-idx]').forEach(row => {
-                const nameInp = row.querySelector('input');
-                const typeSel = row.querySelector('select');
-                existingValues.push({
-                    name: nameInp ? nameInp.value : '',
-                    type: typeSel ? typeSel.value : 'human'
-                });
-            });
+        // ② 本地多人傳機同樂設定面板
+        function renderLocalSeatsEditor() {
+            const count = parseInt($('local-player-count').value, 10) || 2;
+            const container = $('local-seats-container');
+            const defaultPlayer1 = $('player-name-input').value.trim() || '玩家 1';
+            const existingInputs = Array.from(container.querySelectorAll('[data-seat-idx]'));
+            const savedValues = existingInputs.map(row => ({
+                name: row.querySelector('input')?.value || '',
+                isBot: row.querySelector('select')?.value === 'bot'
+            }));
 
-            const defaultFirstName = $('player-name-input').value.trim() || '玩家 1';
-            const botNames = ['阿爾法AI', '拉密小智', '算牌大師', '幸運星Bot', '數字獵人'];
             container.innerHTML = '';
-
-            for (let i = 0; i < total; i++) {
-                const prev = existingValues[i];
-                const seatType = prev ? prev.type : 'human';
-                const defaultName = i === 0 ? defaultFirstName : (seatType === 'bot' ? botNames[(i - 1) % botNames.length] : `玩家 ${i + 1}`);
-                const seatName = prev && prev.name ? prev.name : defaultName;
+            for (let i = 0; i < count; i++) {
+                const prev = savedValues[i];
+                const isBot = i === 0 ? false : (prev ? prev.isBot : false);
+                const defaultName = i === 0
+                    ? (prev?.name || defaultPlayer1)
+                    : (prev?.name || (isBot ? `宗師AI_${i}` : `玩家 ${i + 1}`));
 
                 const row = document.createElement('div');
                 row.dataset.seatIdx = String(i);
-                row.className = 'flex items-center gap-1.5 bg-slate-950/85 border border-slate-700/90 rounded-xl px-2.5 py-1.5';
+                row.className = 'flex items-center gap-2 bg-slate-900/90 border border-slate-700/80 rounded-xl p-2';
                 row.innerHTML = `
-                    <span class="text-xs font-num font-bold text-indigo-300 w-5 shrink-0">#${i + 1}</span>
-                    <select class="bg-slate-800 border border-slate-600 rounded-lg px-1.5 py-1 text-xs font-bold text-white focus:outline-none shrink-0" ${i === 0 ? 'disabled' : ''}>
-                        <option value="human" ${seatType === 'human' ? 'selected' : ''}>👤 真人</option>
-                        <option value="bot" ${seatType === 'bot' ? 'selected' : ''}>🤖 AI</option>
-                    </select>
-                    <input type="text" maxlength="12" value="${escapeHtml(seatName)}" placeholder="輸入名稱"
-                        class="flex-1 min-w-0 bg-transparent border-b border-slate-600 focus:border-indigo-400 px-1.5 py-0.5 text-xs md:text-sm text-white font-medium focus:outline-none">
-                `;
-
-                const typeSelect = row.querySelector('select');
-                const nameInput = row.querySelector('input');
-                typeSelect.addEventListener('change', () => {
-                    if (typeSelect.value === 'bot') {
-                        nameInput.value = botNames[(i - 1 + botNames.length) % botNames.length];
-                    } else {
-                        nameInput.value = `玩家 ${i + 1}`;
+                    <span class="w-6 h-6 rounded-full bg-indigo-600/80 text-white font-num font-bold text-xs flex items-center justify-center shrink-0">${i + 1}</span>
+                    <input type="text" maxlength="12" value="${escapeHtml(defaultName)}" placeholder="輸入玩家名稱"
+                        class="flex-1 min-w-0 px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-600 text-white text-xs md:text-sm font-medium focus:outline-none focus:border-indigo-400">
+                    ${i === 0
+                        ? '<span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold shrink-0">👤 真人主控</span>'
+                        : `<select class="px-2 py-1.5 rounded-lg bg-slate-950 border border-slate-600 text-xs font-bold text-amber-300 focus:outline-none shrink-0">
+                            <option value="human" ${!isBot ? 'selected' : ''}>👤 真人</option>
+                            <option value="bot" ${isBot ? 'selected' : ''}>🤖 AI</option>
+                           </select>`
                     }
-                });
-
+                `;
+                const sel = row.querySelector('select');
+                const inp = row.querySelector('input');
+                if (sel && inp) {
+                    sel.addEventListener('change', () => {
+                        if (sel.value === 'bot' && inp.value.startsWith('玩家 ')) {
+                            inp.value = `宗師AI_${i}`;
+                        } else if (sel.value === 'human' && inp.value.startsWith('宗師AI_')) {
+                            inp.value = `玩家 ${i + 1}`;
+                        }
+                    });
+                }
                 container.appendChild(row);
             }
         }
 
-        $('passplay-total-count').addEventListener('change', renderPassPlaySeats);
-        $('player-name-input').addEventListener('input', () => {
-            const firstInput = $('passplay-seats-container')?.querySelector('[data-seat-idx="0"] input');
-            if (firstInput) {
-                firstInput.value = $('player-name-input').value.trim() || '玩家 1';
-            }
+        $('btn-open-local-multi').addEventListener('click', () => {
+            sfx.init();
+            $('lobby-entry').classList.add('hidden');
+            $('lobby-local-multi').classList.remove('hidden');
+            renderLocalSeatsEditor();
         });
 
-        $('btn-start-passplay').addEventListener('click', () => {
-            try {
-                sfx.init();
-                detachRoomListeners();
-                const rows = Array.from($('passplay-seats-container').querySelectorAll('[data-seat-idx]'));
-                if (rows.length < 2) {
-                    showToast('本地多人模式至少需要 2 位玩家', 'error');
-                    return;
+        $('btn-back-from-local').addEventListener('click', () => {
+            $('lobby-local-multi').classList.add('hidden');
+            $('lobby-entry').classList.remove('hidden');
+        });
+
+        $('local-player-count').addEventListener('change', renderLocalSeatsEditor);
+
+        $('btn-start-local-multi').addEventListener('click', () => {
+            sfx.init();
+            detachRoomListeners();
+            const rows = Array.from($('local-seats-container').querySelectorAll('[data-seat-idx]'));
+            if (rows.length < 2) return;
+
+            const turnTime = parseInt($('local-turn-time').value, 10);
+            const safeTurnTime = Number.isNaN(turnTime) ? 60 : turnTime;
+            const aiLevel = $('local-ai-level').value || 'grandmaster';
+
+            const playersMap = {};
+            let firstHumanUid = null;
+
+            rows.forEach((row, idx) => {
+                const rawName = row.querySelector('input')?.value.trim();
+                const sel = row.querySelector('select');
+                const isBot = sel ? sel.value === 'bot' : false;
+                const uid = idx === 0
+                    ? currentUser.uid
+                    : (isBot ? `bot_${idx}_${Math.random().toString(36).slice(2, 6)}` : `local_human_${idx}_${Math.random().toString(36).slice(2, 6)}`);
+
+                if (!isBot && !firstHumanUid) firstHumanUid = uid;
+                if (idx === 0 && rawName) {
+                    $('player-name-input').value = rawName;
+                    savePlayerName(rawName);
                 }
 
-                const playersMap = {};
-                let humanCount = 0;
-                rows.forEach((row, idx) => {
-                    const isBot = row.querySelector('select').value === 'bot';
-                    const rawName = row.querySelector('input').value.trim();
-                    const seatName = rawName || (isBot ? `機器人_${idx + 1}` : `玩家 ${idx + 1}`);
-                    if (idx === 0) {
-                        $('player-name-input').value = seatName;
-                        savePlayerName(seatName);
-                    }
-                    const uid = idx === 0
-                        ? currentUser.uid
-                        : (isBot ? `bot_pp_${idx}_${Math.random().toString(36).slice(2, 6)}` : `local_human_${idx}_${Math.random().toString(36).slice(2, 6)}`);
-                    if (!isBot) humanCount++;
-                    playersMap[uid] = {
-                        uid,
-                        name: seatName,
-                        isBot,
-                        online: true,
-                        seatOrder: idx,
-                        ready: true,
-                        hasMelded: false,
-                        score: 0,
-                        handCount: 0,
-                        lastSeen: Date.now()
-                    };
-                });
-
-                if (humanCount === 0) {
-                    showToast('至少需要 1 位真人玩家', 'error');
-                    return;
-                }
-
-                const turnTime = parseInt($('passplay-turn-time').value, 10);
-                const aiDifficulty = $('passplay-ai-difficulty').value || 'normal';
-                const roomId = generateRoomCode();
-
-                state.isPassPlay = true;
-                state.passPlayPendingCover = false;
-                net.mode = 'local';
-                state.roomId = roomId;
-
-                const rawRoom = {
-                    roomId,
-                    hostId: currentUser.uid,
-                    status: 'lobby',
-                    createdAt: Date.now(),
-                    updatedAt: Date.now(),
-                    settings: {
-                        turnTime: Number.isNaN(turnTime) ? 60 : turnTime,
-                        deckMode: 'auto',
-                        aiDifficulty
-                    },
-                    players: playersMap,
-                    hands: {},
-                    board: [],
-                    deck: [],
-                    turnIndex: 0,
-                    turnNumber: 0,
-                    turnStartedAt: Date.now(),
-                    winnerId: null,
-                    lastActionMsg: '📱 本地多人傳機模式已就緒！'
+                playersMap[uid] = {
+                    uid,
+                    name: rawName || (isBot ? `宗師AI_${idx}` : `玩家 ${idx + 1}`),
+                    isBot,
+                    online: true,
+                    seatOrder: idx,
+                    ready: true,
+                    hasMelded: false,
+                    score: 0,
+                    handCount: 0
                 };
+            });
 
-                state.roomData = normalizeRoomSnapshot(rawRoom);
-                updateNetworkBadges(`📱 本地多人傳機模式（${rows.length}人局）`, 'ok');
-                startNewMatch();
-            } catch (err) {
-                console.error('Pass & Play start error:', err);
-                showToast('啟動本地多人模式失敗，請再試一次', 'error');
-            }
+            const roomId = generateRoomCode();
+            const rawRoom = {
+                roomId,
+                hostId: currentUser.uid,
+                status: 'lobby',
+                createdAt: Date.now(),
+                updatedAt: Date.now(),
+                settings: {
+                    turnTime: safeTurnTime,
+                    deckMode: 'auto',
+                    aiLevel
+                },
+                players: playersMap,
+                hands: {},
+                board: [],
+                liveDraft: null,
+                deck: [],
+                turnIndex: 0,
+                turnNumber: 0,
+                turnStartedAt: Date.now(),
+                winnerId: null,
+                lastActionMsg: '本地多人牌局已建立！'
+            };
+
+            net.mode = 'passplay';
+            state.roomId = roomId;
+            state.activeLocalSeatUid = firstHumanUid || currentUser.uid;
+            state.awaitingPassConfirm = false;
+            state.roomData = normalizeRoomSnapshot(rawRoom);
+            updateNetworkBadges('📱 本地多人傳機同樂', 'ok');
+            startNewMatch();
         });
 
-        $('btn-passplay-confirm').addEventListener('click', () => {
-            if (!state.roomData || !state.isPassPlay) return;
-            sfx.playTileClack(1.2);
-            state.passPlayPendingCover = false;
-            $('passplay-cover-modal').classList.add('hidden');
-            state.roomData.turnStartedAt = Date.now();
-            startTurnTimer(state.roomData);
-            renderBoardAndRack(state.roomData, getIsMyTurn());
-        });
-
-        // ② 「+ 建立雲端多人房間」
+        // ③ 「+ 建立雲端多人房間」
         $('btn-create-room').addEventListener('click', async () => {
             sfx.init();
-            state.isPassPlay = false;
-            state.passPlayPendingCover = false;
-            $('passplay-cover-modal').classList.add('hidden');
             const name = $('player-name-input').value.trim() || `玩家_${Math.floor(100 + Math.random() * 899)}`;
             $('player-name-input').value = name;
             savePlayerName(name);
@@ -1749,7 +2021,8 @@
                 const roomId = generateRoomCode();
                 net.mode = 'local';
                 state.roomId = roomId;
-                const normalized = normalizeRoomSnapshot(createInitialRoomPayload(roomId, name, 0));
+                state.activeLocalSeatUid = currentUser.uid;
+                const normalized = normalizeRoomSnapshot(createInitialRoomPayload(roomId, name, 0, 60, 'grandmaster'));
                 state.roomData = normalized;
                 handleRoomUpdate(normalized);
                 return;
@@ -1762,12 +2035,13 @@
             try {
                 cleanupExpiredRoomsInBackground();
                 const roomId = generateRoomCode();
-                const payload = createInitialRoomPayload(roomId, name, 0);
+                const payload = createInitialRoomPayload(roomId, name, 0, 60, 'grandmaster');
                 await fbDb.ref(`rooms/${roomId}`).set(payload);
 
+                state.activeLocalSeatUid = currentUser.uid;
                 subscribeToCloudRoom(roomId);
                 sfx.playTileClack(1.2);
-                showToast(`已建立雲端房間 ${roomId}！即使斷線重整也能隨時回來`, 'success');
+                showToast(`已建立雲端房間 ${roomId}！支援即時同步試排動態`, 'success');
             } catch (err) {
                 console.error('Create cloud room failed:', err);
                 showToast('建立雲端房間失敗，請確認網路或資料庫規則', 'error');
@@ -1800,6 +2074,7 @@
                     online: true,
                     lastSeen: Date.now()
                 });
+                state.activeLocalSeatUid = currentUser.uid;
                 subscribeToCloudRoom(roomId);
                 sfx.playSuccess();
                 showToast(`🔄 歡迎回來！已無縫重連至房號 ${roomId}`, 'success');
@@ -1811,7 +2086,7 @@
                 return false;
             }
 
-            const currentPlayers = Object.values(playersMap);
+            const currentPlayers = Object.values(playersMap).filter(p => p && p.uid && p.name);
             if (currentPlayers.length >= 6) {
                 if (!isSilentAuto) showToast('牌桌已滿（最多 6 人）', 'error');
                 return false;
@@ -1836,6 +2111,7 @@
                 lastActionMsg: `🎉 ${playerName} 加入了房間！`
             });
 
+            state.activeLocalSeatUid = currentUser.uid;
             subscribeToCloudRoom(roomId);
             sfx.playTileClack(1.25);
             showToast(`成功加入雲端房間 ${roomId}！`, 'success');
@@ -1844,9 +2120,6 @@
 
         $('btn-join-room').addEventListener('click', async () => {
             sfx.init();
-            state.isPassPlay = false;
-            state.passPlayPendingCover = false;
-            $('passplay-cover-modal').classList.add('hidden');
             const name = $('player-name-input').value.trim() || `玩家_${Math.floor(100 + Math.random() * 899)}`;
             $('player-name-input').value = name;
             savePlayerName(name);
@@ -1888,15 +2161,16 @@
             state.roomData = null;
             state.lastTurnKey = null;
             state.selectedTile = null;
-            state.isPassPlay = false;
-            state.passPlayPendingCover = false;
-            state.prevBoardTileMap.clear();
-            state.prevHandIds.clear();
-            $('passplay-cover-modal').classList.add('hidden');
+            state.awaitingPassConfirm = false;
+            state.lastObservedBoardSig = '';
+            state.lastObservedDraftSig = '';
+            state.justCommittedTileIds.clear();
             $('lobby-view').classList.remove('hidden');
             $('lobby-entry').classList.remove('hidden');
+            $('lobby-local-multi').classList.add('hidden');
             $('lobby-room').classList.add('hidden');
             $('game-view').classList.add('hidden');
+            $('pass-device-modal').classList.add('hidden');
             $('gameover-modal').classList.add('hidden');
         }
 
@@ -1968,10 +2242,10 @@
             });
         });
 
-        $('setting-ai-difficulty').addEventListener('change', async (e) => {
+        $('setting-ai-level').addEventListener('change', async (e) => {
             if (!state.roomData || state.roomData.hostId !== currentUser.uid) return;
             await patchRoomState(state.roomId, {
-                'settings.aiDifficulty': e.target.value
+                'settings.aiLevel': e.target.value
             });
         });
 
@@ -1984,7 +2258,7 @@
                 showToast('牌桌已滿 6 人', 'error');
                 return;
             }
-            const botNames = ['阿爾法AI', '拉密小智', '算牌大師', '幸運星Bot', '數字獵人'];
+            const botNames = ['宗師阿爾法', '拉密小智', '算牌大師', '幸運星Bot', '數字獵人'];
             const usedNames = new Set(state.roomData.players.map(p => p.name));
             const pickName = botNames.find(n => !usedNames.has(n)) || `機器人_${state.roomData.players.length + 1}`;
             const maxSeat = state.roomData.players.reduce((m, p) => Math.max(m, p.seatOrder ?? 0), -1);
@@ -2022,8 +2296,14 @@
         });
         $('btn-back-lobby').addEventListener('click', async () => {
             $('gameover-modal').classList.add('hidden');
-            if (!state.isPassPlay && state.roomData && state.roomData.hostId === currentUser.uid && net.mode === 'cloud') {
-                await patchRoomState(state.roomId, { status: 'lobby', board: [], winnerId: null });
+            if (net.mode === 'passplay') {
+                leaveRoomLocal(true);
+                $('lobby-entry').classList.add('hidden');
+                $('lobby-local-multi').classList.remove('hidden');
+                return;
+            }
+            if (state.roomData && state.roomData.hostId === currentUser.uid) {
+                await patchRoomState(state.roomId, { status: 'lobby', board: [], liveDraft: null, winnerId: null });
             } else {
                 leaveRoomLocal(true);
             }
@@ -2033,7 +2313,7 @@
             const room = state.roomData;
             if (!room || room.hostId !== currentUser.uid) return;
             if (room.players.length < 2) {
-                showToast('至少需要 2 位玩家！請先加入 AI 機器人或等待好友加入', 'error');
+                showToast('至少需要 2 位玩家！請先點擊「+ 加入 AI 機器人」或等待好友加入', 'error');
                 return;
             }
             const allReady = room.players.every(p => p.ready || p.uid === room.hostId);
@@ -2061,19 +2341,33 @@
                 };
             });
 
-            const startTurnIdx = state.isPassPlay ? 0 : Math.floor(Math.random() * room.players.length);
+            const startTurnIdx = net.mode === 'passplay' ? 0 : Math.floor(Math.random() * room.players.length);
+            const starter = room.players[startTurnIdx];
+
+            if (net.mode === 'passplay' && starter && !starter.isBot) {
+                state.activeLocalSeatUid = starter.uid;
+                state.awaitingPassConfirm = true;
+                state.lastPassMsg = `新牌局開始！由 ${starter.name} 先手出牌`;
+            } else {
+                state.awaitingPassConfirm = false;
+            }
+
+            state.lastObservedBoardSig = '';
+            state.lastObservedDraftSig = '';
+            state.justCommittedTileIds.clear();
 
             await patchRoomState(state.roomId, {
                 status: 'playing',
                 players: updatedPlayersMap,
                 hands,
                 board: [],
+                liveDraft: null,
                 deck,
                 turnIndex: startTurnIdx,
                 turnNumber: 1,
                 turnStartedAt: Date.now(),
                 winnerId: null,
-                lastActionMsg: `遊戲開始！由 ${room.players[startTurnIdx].name} 先手（${sets === 3 ? '159張擴充牌庫' : '106張標準牌庫'}）`
+                lastActionMsg: `遊戲開始！由 ${starter.name} 先手（${sets === 3 ? '159張擴充牌庫' : '106張標準牌庫'}）`
             });
             sfx.playSuccess();
         }
@@ -2087,8 +2381,10 @@
             if (room.status === 'lobby') {
                 $('lobby-view').classList.remove('hidden');
                 $('lobby-entry').classList.add('hidden');
+                $('lobby-local-multi').classList.add('hidden');
                 $('lobby-room').classList.remove('hidden');
                 $('game-view').classList.add('hidden');
+                $('pass-device-modal').classList.add('hidden');
                 $('gameover-modal').classList.add('hidden');
                 renderLobbyRoom(room);
             } else if (room.status === 'playing' || room.status === 'finished') {
@@ -2097,7 +2393,7 @@
                 syncPlayingState(room);
 
                 if (room.status === 'finished') {
-                    $('passplay-cover-modal').classList.add('hidden');
+                    $('pass-device-modal').classList.add('hidden');
                     renderGameOverModal(room);
                 } else {
                     $('gameover-modal').classList.add('hidden');
@@ -2110,21 +2406,19 @@
             $('player-count').textContent = room.players.length;
             const isHost = room.hostId === currentUser.uid;
 
-            const validTurnTimes = ['0', '60', '80'];
-            const currentTurnTimeStr = String(room.settings.turnTime);
-            $('setting-turn-time').value = validTurnTimes.includes(currentTurnTimeStr) ? currentTurnTimeStr : '60';
+            $('setting-turn-time').value = String(room.settings.turnTime ?? 60);
             $('setting-deck-mode').value = room.settings.deckMode || 'auto';
-            $('setting-ai-difficulty').value = room.settings.aiDifficulty || 'normal';
-
+            $('setting-ai-level').value = room.settings.aiLevel || 'grandmaster';
             $('setting-turn-time').disabled = !isHost;
             $('setting-deck-mode').disabled = !isHost;
-            $('setting-ai-difficulty').disabled = !isHost;
+            $('setting-ai-level').disabled = !isHost;
             $('btn-add-bot').style.display = (isHost && room.players.length < 6) ? 'flex' : 'none';
 
             const listEl = $('room-players-list');
             listEl.innerHTML = '';
 
             room.players.forEach((p) => {
+                if (!p || !p.uid || p.uid === 'undefined' || !p.name) return;
                 const isMe = p.uid === currentUser.uid;
                 const isRoomHost = p.uid === room.hostId;
                 const isOnline = p.isBot || p.online !== false;
@@ -2134,7 +2428,7 @@
                     <div class="flex items-center gap-2 min-w-0">
                         <div class="relative w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${p.isBot ? 'bg-indigo-600 text-white' : 'bg-emerald-600 text-white'}">
                             ${p.isBot ? '🤖' : escapeHtml(p.name.slice(0, 1).toUpperCase())}
-                            <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-slate-900 ${isOnline ? 'bg-emerald-400' : 'bg-slate-500'}"></span>
+                            <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-slate-900 ${isOnline ? 'bg-emerald-400' : 'bg-slate-500'}" title="${isOnline ? '在線中' : '暫時離線'}"></span>
                         </div>
                         <div class="truncate">
                             <div class="text-xs md:text-sm font-bold text-white truncate flex items-center gap-1">
@@ -2176,28 +2470,16 @@
         // ==========================================
         // 6. 遊戲回合狀態與本地編輯沙盒
         // ==========================================
-        function getControlledPlayerUid(room = state.roomData) {
-            if (!room) return currentUser.uid;
-            if (state.isPassPlay) {
-                const active = room.players[room.turnIndex];
-                if (active && !active.isBot) return active.uid;
-                const firstHuman = room.players.find(p => !p.isBot);
-                return firstHuman ? firstHuman.uid : currentUser.uid;
-            }
-            return currentUser.uid;
-        }
-
         function getIsMyTurn() {
             const room = state.roomData;
             if (!room || room.status !== 'playing') return false;
-            if (state.isPassPlay && state.passPlayPendingCover) return false;
+            if (net.mode === 'passplay' && state.awaitingPassConfirm) return false;
             const active = room.players[room.turnIndex];
-            const controlledUid = getControlledPlayerUid(room);
-            return Boolean(active && active.uid === controlledUid);
+            return Boolean(active && active.uid === getActiveViewerUid());
         }
 
         function shouldICoordinateBotTurn(room) {
-            if (net.mode === 'local') return true;
+            if (net.mode === 'local' || net.mode === 'passplay') return true;
             const host = room.players.find(p => p.uid === room.hostId);
             if (host && host.online !== false) {
                 return room.hostId === currentUser.uid;
@@ -2206,133 +2488,156 @@
             return Boolean(firstOnlineHuman && firstOnlineHuman.uid === currentUser.uid);
         }
 
+        // 本地多人傳機確認按鈕事件
+        $('btn-confirm-pass-device').addEventListener('click', () => {
+            sfx.init();
+            sfx.playTileClack(1.2);
+            state.awaitingPassConfirm = false;
+            $('pass-device-modal').classList.add('hidden');
+
+            const room = state.roomData;
+            if (!room) return;
+            room.turnStartedAt = Date.now();
+            syncPlayingState(room);
+            setTimeout(() => animateDealHandTiles(state.workingHand), 40);
+        });
+
+        function computeBoardSignature(board) {
+            return (board || []).map(g => `${g.id}:${(g.tiles || []).map(t => t.id).join(',')}`).join('|');
+        }
+
         function syncPlayingState(room) {
-            try {
-                // 在重繪前捕捉畫面現有牌張與玩家徽章座標，供全模式飛牌動畫使用
-                const prevDomRects = captureCurrentTileRects();
-                const prevPlayerChipRects = new Map();
-                document.querySelectorAll('#game-players-bar [data-player-uid]').forEach(el => {
-                    prevPlayerChipRects.set(el.dataset.playerUid, el.getBoundingClientRect());
-                });
-                const deckRect = $('deck-badge-box')?.getBoundingClientRect();
+            const activePlayer = room.players[room.turnIndex];
+            const viewerUid = getActiveViewerUid();
+            const isMyTurn = activePlayer && activePlayer.uid === viewerUid && room.status === 'playing' && !state.awaitingPassConfirm;
+            const turnKey = `${room.turnNumber}_${room.turnIndex}_${room.status}`;
 
-                const activePlayer = room.players[room.turnIndex];
-                const controlledUid = getControlledPlayerUid(room);
-                const turnKey = `${room.turnNumber}_${room.turnIndex}_${room.status}`;
-                const isNewTurn = state.lastTurnKey !== turnKey;
+            const prevRectMap = captureAllTileRects();
+            const prevBoardCopy = JSON.parse(JSON.stringify(state.workingBoard || []));
+            const prevPlayerIndex = (room.turnIndex - 1 + room.players.length) % room.players.length;
+            const prevPlayer = room.players[prevPlayerIndex];
 
-                const prevTurnIdx = (room.turnIndex - 1 + room.players.length) % room.players.length;
-                const prevActor = room.players[prevTurnIdx];
+            let isNewTurnTransition = false;
+            let didDealInitialHand = false;
 
-                if (isNewTurn) {
-                    state.lastTurnKey = turnKey;
-                    state.selectedTile = null;
+            if (state.lastTurnKey !== turnKey) {
+                isNewTurnTransition = true;
+                state.lastTurnKey = turnKey;
+                state.selectedTile = null;
 
-                    const myHand = (room.hands && room.hands[controlledUid]) ? room.hands[controlledUid] : [];
-                    const boardCopy = JSON.parse(JSON.stringify(room.board || [])).map(g => ({
-                        ...g,
-                        tiles: autoSortMeldGroup(g.tiles || [])
-                    }));
-                    let handCopy = JSON.parse(JSON.stringify(myHand));
-
-                    if (state.autoSortEnabled) {
-                        handCopy = sortTilesArray(handCopy, state.sortMode);
-                    }
-
-                    state.turnSnapshot = {
-                        board: JSON.parse(JSON.stringify(boardCopy)),
-                        hand: JSON.parse(JSON.stringify(handCopy))
-                    };
-                    state.workingBoard = boardCopy;
-                    state.workingHand = handCopy;
-
-                    // 本地多人傳機模式：輪到真人玩家時先蓋住畫面，等待傳給下一位並按下確認
-                    const humanCount = room.players.filter(p => !p.isBot).length;
-                    if (state.isPassPlay && room.status === 'playing' && activePlayer && !activePlayer.isBot && humanCount >= 2) {
-                        state.passPlayPendingCover = true;
-                        $('passplay-next-player-name').textContent = activePlayer.name;
-                        $('passplay-last-action-hint').textContent = room.lastActionMsg || `輪到 ${activePlayer.name} 出牌`;
-                        $('passplay-cover-modal').classList.remove('hidden');
-                        clearInterval(state.timerInterval);
-                    } else {
-                        state.passPlayPendingCover = false;
-                        $('passplay-cover-modal').classList.add('hidden');
-                        if (room.lastActionMsg) {
-                            showToast(room.lastActionMsg, 'info');
-                        }
-                        startTurnTimer(room);
-                    }
-
-                    clearTimeout(state.botTimeout);
-                    if (room.status === 'playing' && activePlayer && activePlayer.isBot && shouldICoordinateBotTurn(room)) {
-                        const botDelay = net.mode === 'local' ? 350 : 600;
-                        state.botTimeout = setTimeout(() => {
-                            executeBotTurn(room, activePlayer).catch(err => console.error('Bot execution error:', err));
-                        }, botDelay);
-                    }
-                } else if (!getIsMyTurn()) {
-                    state.workingBoard = JSON.parse(JSON.stringify(room.board || [])).map(g => ({
-                        ...g,
-                        tiles: autoSortMeldGroup(g.tiles || [])
-                    }));
-                    const myHand = (room.hands && room.hands[controlledUid]) ? room.hands[controlledUid] : [];
-                    if (myHand.length !== state.workingHand.length) {
-                        const handCopy = JSON.parse(JSON.stringify(myHand));
-                        state.workingHand = state.autoSortEnabled ? sortTilesArray(handCopy, state.sortMode) : handCopy;
-                    }
+                if (net.mode === 'passplay' && room.status === 'playing' && activePlayer && !activePlayer.isBot) {
+                    state.activeLocalSeatUid = activePlayer.uid;
                 }
 
-                const isMyTurn = getIsMyTurn();
-                updateSortButtonsUI();
-                renderGameTopBar(room);
-                renderBoardAndRack(room, isMyTurn);
+                const myHand = (room.hands && room.hands[getActiveViewerUid()]) ? room.hands[getActiveViewerUid()] : [];
+                const boardCopy = JSON.parse(JSON.stringify(room.board || [])).map(g => ({
+                    ...g,
+                    tiles: autoSortMeldGroup(g.tiles || [])
+                }));
+                let handCopy = JSON.parse(JSON.stringify(myHand));
 
-                // 重繪完成後觸發全模式（雲端多人 / 單人 AI / 本地傳機）飛牌特效
-                if (isNewTurn && !state.passPlayPendingCover) {
-                    const nextDomRects = captureCurrentTileRects();
-                    const allBoardTiles = [];
-                    state.workingBoard.forEach(g => (g.tiles || []).forEach(t => allBoardTiles.push(t)));
-
-                    const actorChipRect = prevActor ? prevPlayerChipRects.get(prevActor.uid) : null;
-                    let boardFlightIdx = 0;
-                    allBoardTiles.forEach(tile => {
-                        if (!state.prevBoardTileMap.has(tile.id)) {
-                            const toRect = nextDomRects.boardRects.get(tile.id);
-                            const fromRect = prevDomRects.handRects.get(tile.id) || actorChipRect || deckRect;
-                            if (fromRect && toRect) {
-                                animateTileFlight(tile, fromRect, toRect, boardFlightIdx * 55, false);
-                                boardFlightIdx++;
-                            }
-                        }
-                    });
-                    if (boardFlightIdx > 0) sfx.playTileClack(1.12);
-
-                    let handFlightIdx = 0;
-                    state.workingHand.forEach(tile => {
-                        if (!state.prevHandIds.has(tile.id)) {
-                            const toRect = nextDomRects.handRects.get(tile.id);
-                            if (deckRect && toRect) {
-                                animateTileFlight(tile, deckRect, toRect, Math.min(handFlightIdx * 35, 420), room.turnNumber === 1);
-                                handFlightIdx++;
-                            }
-                        }
-                    });
-
-                    if (room.turnNumber > 1 && boardFlightIdx === 0 && prevActor && prevActor.uid !== controlledUid) {
-                        const targetChip = document.querySelector(`#game-players-bar [data-player-uid="${prevActor.uid}"]`)?.getBoundingClientRect() || actorChipRect;
-                        if (deckRect && targetChip) {
-                            animateTileFlight(null, deckRect, targetChip, 0, true);
-                        }
-                    }
+                if (state.autoSortEnabled) {
+                    handCopy = sortTilesArray(handCopy, state.sortMode);
                 }
 
-                state.prevBoardTileMap = new Map();
-                state.workingBoard.forEach(g => (g.tiles || []).forEach(t => state.prevBoardTileMap.set(t.id, t)));
-                state.prevHandIds = new Set(state.workingHand.map(t => t.id));
-            } catch (err) {
-                console.error('syncPlayingState error:', err);
-                showToast('畫面同步發生異常，已嘗試自動恢復', 'error');
+                state.turnSnapshot = {
+                    board: JSON.parse(JSON.stringify(boardCopy)),
+                    hand: JSON.parse(JSON.stringify(handCopy))
+                };
+                state.workingBoard = boardCopy;
+                state.workingHand = handCopy;
+
+                // 偵測上一位玩家正式「確定出牌」的新牌張，賦予綠色定案閃光
+                const prevCommittedIds = new Set();
+                prevBoardCopy.forEach(g => (g.tiles || []).forEach(t => prevCommittedIds.add(t.id)));
+                state.justCommittedTileIds.clear();
+                if (room.turnNumber > 1) {
+                    boardCopy.forEach(g => (g.tiles || []).forEach(t => {
+                        if (!prevCommittedIds.has(t.id)) {
+                            state.justCommittedTileIds.add(t.id);
+                        }
+                    }));
+                    setTimeout(() => {
+                        state.justCommittedTileIds.clear();
+                        document.querySelectorAll('.rummi-tile.just-committed').forEach(el => el.classList.remove('just-committed'));
+                    }, 850);
+                }
+
+                if (room.lastActionMsg) {
+                    showToast(room.lastActionMsg, 'info');
+                }
+
+                if (room.turnNumber === 1) {
+                    didDealInitialHand = true;
+                }
+
+                // 若在雲端模式且輪到自己，立刻發送一份初始 liveDraft
+                if (isMyTurn && net.mode === 'cloud') {
+                    broadcastLiveDraftIfNeeded(true);
+                }
+
+                // 本地多人傳機模式：若輪到真人且尚未按確認，顯示防偷看遮罩
+                if (net.mode === 'passplay' && room.status === 'playing' && activePlayer && !activePlayer.isBot && state.awaitingPassConfirm) {
+                    $('pass-next-player-name').textContent = activePlayer.name;
+                    $('pass-last-action-box').textContent = state.lastPassMsg || room.lastActionMsg || '請接過裝置準備出牌';
+                    $('pass-device-modal').classList.remove('hidden');
+                } else {
+                    $('pass-device-modal').classList.add('hidden');
+                    startTurnTimer(room);
+                }
+
+                clearTimeout(state.botTimeout);
+                if (room.status === 'playing' && activePlayer && activePlayer.isBot && shouldICoordinateBotTurn(room)) {
+                    const aiDelay = net.mode === 'cloud' ? 500 : 250;
+                    state.botTimeout = setTimeout(() => executeBotTurn(room, activePlayer), aiDelay);
+                }
+            } else if (!isMyTurn) {
+                // 【線上模式核心】觀戰方即時同步對方「嘗試排牌中 (liveDraft)」的每一個動作！
+                const hasActiveLiveDraft = net.mode === 'cloud'
+                    && room.liveDraft
+                    && room.liveDraft.turnNumber === room.turnNumber
+                    && room.liveDraft.actorUid === activePlayer?.uid
+                    && Array.isArray(room.liveDraft.board);
+
+                const displayBoardSource = hasActiveLiveDraft ? room.liveDraft.board : (room.board || []);
+                state.workingBoard = JSON.parse(JSON.stringify(displayBoardSource)).map(g => ({
+                    ...g,
+                    tiles: autoSortMeldGroup(g.tiles || [])
+                }));
+
+                const myHand = (room.hands && room.hands[getActiveViewerUid()]) ? room.hands[getActiveViewerUid()] : [];
+                if (myHand.length !== state.workingHand.length) {
+                    const handCopy = JSON.parse(JSON.stringify(myHand));
+                    state.workingHand = state.autoSortEnabled ? sortTilesArray(handCopy, state.sortMode) : handCopy;
+                }
             }
+
+            updateSortButtonsUI();
+            renderGameTopBar(room);
+            renderBoardAndRack(room, isMyTurn);
+
+            // 觸發飛牌動態特效（包含正式回合切換與線上對手即時試排移動/撤回）
+            const currentBoardSig = computeBoardSignature(state.workingBoard);
+            const currentDraftSig = room.liveDraft ? `${room.liveDraft.updatedAt}_${currentBoardSig}` : currentBoardSig;
+
+            if (didDealInitialHand && !state.awaitingPassConfirm) {
+                animateDealHandTiles(state.workingHand);
+            } else if (isNewTurnTransition && room.turnNumber > 1 && prevPlayer) {
+                const prevBadgeRect = getPlayerBadgeRect(prevPlayer.uid);
+                if (currentBoardSig !== state.lastObservedBoardSig) {
+                    animateBoardDiff(prevBoardCopy, state.workingBoard, prevRectMap, prevBadgeRect, prevBadgeRect);
+                } else if (room.lastActionMsg && room.lastActionMsg.includes('抽了')) {
+                    const drawCnt = room.lastActionMsg.includes('3 張') ? 3 : 1;
+                    animateOpponentDraw(prevPlayer.uid, drawCnt);
+                }
+            } else if (!isMyTurn && net.mode === 'cloud' && currentDraftSig !== state.lastObservedDraftSig) {
+                // 觀戰者看到對手在試排中移動、放牌或按撤回！
+                const actorBadgeRect = getPlayerBadgeRect(activePlayer?.uid);
+                animateBoardDiff(prevBoardCopy, state.workingBoard, prevRectMap, actorBadgeRect, actorBadgeRect);
+            }
+
+            state.lastObservedBoardSig = currentBoardSig;
+            state.lastObservedDraftSig = currentDraftSig;
         }
 
         function startTurnTimer(room) {
@@ -2386,16 +2691,17 @@
             $('deck-remaining').textContent = (room.deck || []).length;
             const bar = $('game-players-bar');
             bar.innerHTML = '';
-            const controlledUid = getControlledPlayerUid(room);
+            const viewerUid = getActiveViewerUid();
 
             room.players.forEach((p, idx) => {
+                if (!p || !p.uid || p.uid === 'undefined' || !p.name) return;
                 const isTurn = idx === room.turnIndex && room.status === 'playing';
-                const isMe = p.uid === controlledUid;
+                const isMe = p.uid === viewerUid;
                 const isOnline = p.isBot || p.online !== false;
                 const count = isMe ? state.workingHand.length : (p.handCount ?? (room.hands?.[p.uid]?.length || 0));
 
                 const chip = document.createElement('div');
-                chip.dataset.playerUid = p.uid;
+                chip.dataset.playerBadge = p.uid;
                 chip.className = `flex items-center gap-1 md:gap-2 px-2 py-0.5 md:px-2.5 md:py-1 rounded-lg md:rounded-xl border shrink-0 transition-all ${
                     isTurn
                         ? 'bg-amber-500/25 border-amber-400 shadow-md shadow-amber-500/20'
@@ -2403,7 +2709,7 @@
                 }`;
                 chip.innerHTML = `
                     <div class="flex items-center gap-1">
-                        <span class="w-1.5 h-1.5 rounded-full shrink-0 ${isOnline ? 'bg-emerald-400' : 'bg-slate-500'}"></span>
+                        <span class="w-1.5 h-1.5 rounded-full shrink-0 ${isOnline ? 'bg-emerald-400' : 'bg-slate-500'}" title="${isOnline ? '在線' : '離線'}"></span>
                         <span class="text-[11px] md:text-xs font-bold max-w-[56px] md:max-w-[90px] truncate ${isTurn ? 'text-amber-300' : 'text-slate-200'}">
                             ${p.isBot ? '🤖' : ''}${escapeHtml(p.name)}
                         </span>
@@ -2420,14 +2726,15 @@
         }
 
         // ==========================================
-        // 7. 牌面 DOM 建立、點擊選取與拖曳互動引擎
+        // 7. 牌面 DOM 建立、點擊選取、單張撤回與拖曳互動引擎
         // ==========================================
-        function createTileElement(tile, source, groupId = null) {
+        function createTileElement(tile, source, groupId = null, isOpponentDraftTile = false) {
             const el = document.createElement('div');
             const isSelected = state.selectedTile && state.selectedTile.tileId === tile.id;
             const isFromHand = source === 'board' && state.turnSnapshot && state.turnSnapshot.hand.some(h => h.id === tile.id);
+            const isJustCommitted = source === 'board' && state.justCommittedTileIds.has(tile.id);
 
-            el.className = `rummi-tile tile-enter ${isSelected ? 'selected' : ''} ${isFromHand ? 'from-hand' : ''}`;
+            el.className = `rummi-tile tile-enter ${isSelected ? 'selected' : ''} ${isFromHand ? 'from-hand' : ''} ${isOpponentDraftTile ? 'draft-tile' : ''} ${isJustCommitted ? 'just-committed' : ''}`;
             el.draggable = true;
             el.dataset.tileId = tile.id;
             el.dataset.source = source;
@@ -2452,6 +2759,20 @@
                         <span class="tile-dot" style="background-color: var(--color-${tile.color});"></span>
                     </div>
                 `;
+            }
+
+            // 【單張撤回快捷按鈕】如果是自己本回合剛從手牌打出的牌，加上左上角一鍵撤回小紅鈕 ↩
+            if (isFromHand && getIsMyTurn()) {
+                const recallBtn = document.createElement('button');
+                recallBtn.type = 'button';
+                recallBtn.className = 'tile-recall-btn';
+                recallBtn.title = '單張撤回手牌架';
+                recallBtn.textContent = '↩';
+                recallBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    recallSpecificBoardTileToHand(tile.id, groupId);
+                });
+                el.appendChild(recallBtn);
             }
 
             el.addEventListener('click', (e) => {
@@ -2497,7 +2818,7 @@
                 return;
             }
 
-            // 情況 A：兩張都在手牌架內 -> 調整手牌位置
+            // 手牌架內互相調整位置
             if (state.selectedTile.source === 'hand' && source === 'hand') {
                 const fromIdx = state.workingHand.findIndex(t => t.id === state.selectedTile.tileId);
                 const toIdx = state.workingHand.findIndex(t => t.id === tile.id);
@@ -2511,7 +2832,7 @@
                 return;
             }
 
-            // 情況 B：目標在桌面牌組 -> 放入該牌組並自動排序
+            // 目標在桌面牌組 -> 放入該牌組並自動排序
             if (source === 'board' && isMyTurn && groupId) {
                 const targetGroup = state.workingBoard.find(g => g.id === groupId);
                 if (targetGroup) {
@@ -2521,7 +2842,7 @@
                 return;
             }
 
-            // 情況 C：目標在手牌架，來源在桌面 -> 將本回合新打出的手牌收回牌架
+            // 目標在手牌架，來源在桌面 -> 將本回合新打出的單張手牌撤回牌架
             if (source === 'hand' && state.selectedTile.source === 'board') {
                 returnSelectedBoardTileToHand();
                 return;
@@ -2558,8 +2879,8 @@
 
         function moveSelectedTileToGroup(targetGroupId, insertIndex) {
             if (!getIsMyTurn() || !state.selectedTile) return;
-            const fromEl = document.querySelector(`.rummi-tile[data-tile-id="${state.selectedTile.tileId}"]`);
-            const fromRect = fromEl ? fromEl.getBoundingClientRect() : null;
+            const prevRectMap = captureAllTileRects();
+            const movedId = state.selectedTile.tileId;
 
             const tile = extractSelectedTile();
             if (!tile) return;
@@ -2568,7 +2889,6 @@
             if (grp) {
                 const safeIdx = Math.min(Math.max(0, insertIndex), grp.tiles.length);
                 grp.tiles.splice(safeIdx, 0, tile);
-                // 組合內牌張自動智慧排序
                 grp.tiles = autoSortMeldGroup(grp.tiles);
             } else {
                 state.workingBoard.push({
@@ -2580,17 +2900,22 @@
             state.selectedTile = null;
             sfx.playTileClack(1.0);
             renderBoardAndRack(state.roomData, true);
+            broadcastLiveDraftIfNeeded(false);
 
-            const toEl = document.querySelector(`#board-groups-container .rummi-tile[data-tile-id="${tile.id}"]`);
-            if (fromRect && toEl) {
-                animateTileFlight(tile, fromRect, toEl.getBoundingClientRect(), 0, false);
+            const fromRect = prevRectMap.get(movedId);
+            const targetEl = document.querySelector(`.board-group .rummi-tile[data-tile-id="${movedId}"]`);
+            if (fromRect && targetEl) {
+                const toRect = targetEl.getBoundingClientRect();
+                targetEl.style.opacity = '0';
+                setTimeout(() => { targetEl.style.opacity = ''; }, 280);
+                flyTileGhost({ tile, fromRect, toRect, duration: 280 });
             }
         }
 
         function moveSelectedTileToNewGroup() {
             if (!getIsMyTurn() || !state.selectedTile) return;
-            const fromEl = document.querySelector(`.rummi-tile[data-tile-id="${state.selectedTile.tileId}"]`);
-            const fromRect = fromEl ? fromEl.getBoundingClientRect() : null;
+            const prevRectMap = captureAllTileRects();
+            const movedId = state.selectedTile.tileId;
 
             const tile = extractSelectedTile();
             if (!tile) return;
@@ -2603,17 +2928,21 @@
             state.selectedTile = null;
             sfx.playTileClack(1.05);
             renderBoardAndRack(state.roomData, true);
+            broadcastLiveDraftIfNeeded(false);
 
-            const toEl = document.querySelector(`#board-groups-container .rummi-tile[data-tile-id="${tile.id}"]`);
-            if (fromRect && toEl) {
-                animateTileFlight(tile, fromRect, toEl.getBoundingClientRect(), 0, false);
+            const fromRect = prevRectMap.get(movedId);
+            const targetEl = document.querySelector(`.board-group .rummi-tile[data-tile-id="${movedId}"]`);
+            if (fromRect && targetEl) {
+                const toRect = targetEl.getBoundingClientRect();
+                targetEl.style.opacity = '0';
+                setTimeout(() => { targetEl.style.opacity = ''; }, 280);
+                flyTileGhost({ tile, fromRect, toRect, duration: 280 });
             }
         }
 
-        function returnSelectedBoardTileToHand() {
-            if (!state.selectedTile || state.selectedTile.source !== 'board') return;
-            const tileId = state.selectedTile.tileId;
-
+        // 單張牌撤回核心函式（支援點擊小撤回鈕、點牌再點牌架、或拖曳回牌架）
+        function recallSpecificBoardTileToHand(tileId, groupId) {
+            if (!getIsMyTurn()) return;
             const wasOnBoardInitially = state.turnSnapshot.board.some(g => g.tiles.some(t => t.id === tileId));
             if (wasOnBoardInitially) {
                 sfx.playError();
@@ -2621,27 +2950,47 @@
                 return;
             }
 
-            const fromEl = document.querySelector(`#board-groups-container .rummi-tile[data-tile-id="${tileId}"]`);
-            const fromRect = fromEl ? fromEl.getBoundingClientRect() : null;
+            const prevRectMap = captureAllTileRects();
+            const grp = state.workingBoard.find(g => g.id === groupId)
+                || state.workingBoard.find(g => g.tiles.some(t => t.id === tileId));
+            if (!grp) return;
 
-            const tile = extractSelectedTile();
-            if (tile) {
-                state.workingHand.push(tile);
-                if (state.autoSortEnabled) {
-                    state.workingHand = sortTilesArray(state.workingHand, state.sortMode);
-                }
+            const idx = grp.tiles.findIndex(t => t.id === tileId);
+            if (idx === -1) return;
+
+            const [tile] = grp.tiles.splice(idx, 1);
+            if (grp.tiles.length > 0) {
+                grp.tiles = autoSortMeldGroup(grp.tiles);
+            }
+            state.workingBoard = state.workingBoard.filter(g => g.tiles.length > 0);
+
+            state.workingHand.push(tile);
+            if (state.autoSortEnabled) {
+                state.workingHand = sortTilesArray(state.workingHand, state.sortMode);
+            }
+            if (state.selectedTile && state.selectedTile.tileId === tileId) {
                 state.selectedTile = null;
-                sfx.playTileClack(0.9);
-                renderBoardAndRack(state.roomData, getIsMyTurn());
+            }
 
-                const toEl = document.querySelector(`#player-rack .rummi-tile[data-tile-id="${tile.id}"]`);
-                if (fromRect && toEl) {
-                    animateTileFlight(tile, fromRect, toEl.getBoundingClientRect(), 0, false);
-                }
+            sfx.playRecall();
+            renderBoardAndRack(state.roomData, true);
+            broadcastLiveDraftIfNeeded(false);
+
+            const fromRect = prevRectMap.get(tileId);
+            const targetEl = document.querySelector(`#player-rack .rummi-tile[data-tile-id="${tileId}"]`);
+            if (fromRect && targetEl) {
+                const toRect = targetEl.getBoundingClientRect();
+                targetEl.style.opacity = '0';
+                setTimeout(() => { targetEl.style.opacity = ''; }, 290);
+                flyTileGhost({ tile, fromRect, toRect, duration: 290 });
             }
         }
 
-        // 綁定「建立新牌組」放置區與手牌架回收放置事件
+        function returnSelectedBoardTileToHand() {
+            if (!state.selectedTile || state.selectedTile.source !== 'board') return;
+            recallSpecificBoardTileToHand(state.selectedTile.tileId, state.selectedTile.groupId);
+        }
+
         const newGroupZone = $('new-group-dropzone');
         newGroupZone.addEventListener('click', () => {
             if (getIsMyTurn() && state.selectedTile) {
@@ -2682,23 +3031,42 @@
         function renderBoardAndRack(room, isMyTurn) {
             if (!room) return;
             const activePlayer = room.players[room.turnIndex];
-            const controlledUid = getControlledPlayerUid(room);
-            const me = room.players.find(p => p.uid === controlledUid);
+            const viewerUid = getActiveViewerUid();
+            const me = room.players.find(p => p.uid === viewerUid);
+
+            const isOpponentLiveDrafting = !isMyTurn
+                && net.mode === 'cloud'
+                && room.liveDraft
+                && room.liveDraft.turnNumber === room.turnNumber
+                && room.liveDraft.actorUid === activePlayer?.uid
+                && Array.isArray(room.liveDraft.draftHandIds)
+                && room.liveDraft.draftHandIds.length > 0;
+
+            const opponentDraftTileIdSet = new Set(
+                isOpponentLiveDrafting ? room.liveDraft.draftHandIds : []
+            );
 
             if (isMyTurn) {
-                $('turn-indicator-badge').textContent = state.isPassPlay ? `輪到 ${me ? me.name : '你'}！` : '輪到你出牌！';
+                $('turn-indicator-badge').textContent = net.mode === 'passplay' ? `輪到 ${me ? me.name : '你'}！` : '輪到你出牌！';
                 $('turn-indicator-badge').className = 'px-2 py-0.5 rounded-full text-[11px] md:text-xs font-black bg-amber-400 text-slate-950 animate-pulse shrink-0';
                 if (me && !me.hasMelded) {
-                    $('turn-helper-text').textContent = '【破冰階段】請只用自己手牌組成 ≥ 30 分的合法牌組';
+                    $('turn-helper-text').textContent = '【破冰階段】請只用自己手牌組成 ≥ 30 分（組內自動排序）';
                     $('meld-progress-box').classList.remove('hidden');
                 } else {
                     $('turn-helper-text').textContent = '可自由重組桌面牌組，或打出手中新牌（組內自動排序）';
                     $('meld-progress-box').classList.add('hidden');
                 }
             } else {
-                $('turn-indicator-badge').textContent = `${activePlayer ? activePlayer.name : '對手'} 思考中`;
-                $('turn-indicator-badge').className = 'px-2 py-0.5 rounded-full text-[11px] md:text-xs font-bold bg-slate-700 text-slate-200 shrink-0';
-                $('turn-helper-text').textContent = '等待對手完成回合（你可以先整理手牌）';
+                const actorName = activePlayer ? activePlayer.name : '對手';
+                if (isOpponentLiveDrafting) {
+                    $('turn-indicator-badge').textContent = `👁️ ${actorName} 試排中`;
+                    $('turn-indicator-badge').className = 'px-2 py-0.5 rounded-full text-[11px] md:text-xs font-black bg-amber-500/30 border border-amber-400 text-amber-200 animate-pulse shrink-0';
+                    $('turn-helper-text').textContent = `琥珀虛線為 ${actorName} 正在嘗試排出的牌（尚未確認定案）`;
+                } else {
+                    $('turn-indicator-badge').textContent = `${actorName} 思考中`;
+                    $('turn-indicator-badge').className = 'px-2 py-0.5 rounded-full text-[11px] md:text-xs font-bold bg-slate-700 text-slate-200 shrink-0';
+                    $('turn-helper-text').textContent = '等待對手完成回合（你可以先整理手牌）';
+                }
                 $('meld-progress-box').classList.add('hidden');
             }
 
@@ -2722,8 +3090,9 @@
                     meldPointsSum += validation.points;
                 }
 
+                const hasOpponentDraftTiles = group.tiles.some(t => opponentDraftTileIdSet.has(t.id));
                 const groupEl = document.createElement('div');
-                groupEl.className = `board-group ${validation.valid ? 'valid-group' : 'invalid-group'}`;
+                groupEl.className = `board-group ${hasOpponentDraftTiles ? 'opponent-drafting-group' : (validation.valid ? 'valid-group' : 'invalid-group')}`;
                 groupEl.dataset.groupId = group.id;
 
                 groupEl.addEventListener('dragover', (e) => {
@@ -2739,10 +3108,9 @@
                 });
 
                 group.tiles.forEach((tile, idx) => {
-                    groupEl.appendChild(createInsertSlot(group.id, idx, isMyTurn));
-                    groupEl.appendChild(createTileElement(tile, 'board', group.id));
+                    const isDraftTile = opponentDraftTileIdSet.has(tile.id);
+                    groupEl.appendChild(createTileElement(tile, 'board', group.id, isDraftTile));
                 });
-                groupEl.appendChild(createInsertSlot(group.id, group.tiles.length, isMyTurn));
 
                 container.appendChild(groupEl);
             });
@@ -2750,48 +3118,18 @@
             $('meld-current-points').textContent = meldPointsSum;
             $('meld-current-points').className = `font-num font-bold text-sm md:text-base ${meldPointsSum >= 30 ? 'text-emerald-400' : 'text-amber-400'}`;
 
-            // 渲染手牌架（若本地傳機模式正處於防偷看遮罩階段，則完全不渲染任何手牌 DOM）
             const rackEl = $('player-rack');
             rackEl.innerHTML = '';
-            if (!(state.isPassPlay && state.passPlayPendingCover)) {
-                state.workingHand.forEach((tile) => {
-                    rackEl.appendChild(createTileElement(tile, 'hand'));
-                });
+            if (net.mode === 'passplay' && state.awaitingPassConfirm) {
+                return;
             }
-        }
-
-        function createInsertSlot(groupId, insertIndex, isMyTurn) {
-            const slot = document.createElement('div');
-            slot.className = 'insert-slot';
-            slot.title = '點擊或拖放至此位置';
-
-            slot.addEventListener('click', (e) => {
-                e.stopPropagation();
-                if (isMyTurn && state.selectedTile) {
-                    moveSelectedTileToGroup(groupId, insertIndex);
-                }
+            state.workingHand.forEach((tile) => {
+                rackEl.appendChild(createTileElement(tile, 'hand'));
             });
-
-            slot.addEventListener('dragover', (e) => {
-                if (!isMyTurn) return;
-                e.preventDefault();
-                e.stopPropagation();
-                slot.classList.add('active-drop');
-            });
-            slot.addEventListener('dragleave', () => slot.classList.remove('active-drop'));
-            slot.addEventListener('drop', (e) => {
-                if (!isMyTurn) return;
-                e.preventDefault();
-                e.stopPropagation();
-                slot.classList.remove('active-drop');
-                moveSelectedTileToGroup(groupId, insertIndex);
-            });
-
-            return slot;
         }
 
         // ==========================================
-        // 9. 理牌按鈕、自動理牌開關、重置本回合、確認出牌與抽牌
+        // 9. 理牌按鈕、全部撤回（含飛牌動畫）、確認出牌與抽牌
         // ==========================================
         $('btn-deselect').addEventListener('click', () => {
             state.selectedTile = null;
@@ -2829,22 +3167,51 @@
             renderBoardAndRack(state.roomData, getIsMyTurn());
         });
 
+        // 【全部撤回（↺ 重置）】具備完整全模式飛牌動畫！
         $('btn-undo-turn').addEventListener('click', () => {
             if (!getIsMyTurn() || !state.turnSnapshot) return;
-            state.workingBoard = JSON.parse(JSON.stringify(state.turnSnapshot.board));
+
+            // 1. 先捕捉目前畫面上所有牌的螢幕座標
+            const prevRectMap = captureAllTileRects();
+            const prevBoardCopy = JSON.parse(JSON.stringify(state.workingBoard || []));
+            const rackRect = getRackRect();
+
+            // 2. 還原桌面與手牌狀態
+            state.workingBoard = JSON.parse(JSON.stringify(state.turnSnapshot.board)).map(g => ({
+                ...g,
+                tiles: autoSortMeldGroup(g.tiles || [])
+            }));
             const restoredHand = JSON.parse(JSON.stringify(state.turnSnapshot.hand));
             state.workingHand = state.autoSortEnabled ? sortTilesArray(restoredHand, state.sortMode) : restoredHand;
             state.selectedTile = null;
-            sfx.playTileClack(0.8);
-            showToast('已還原至本回合開始狀態', 'info');
+
+            sfx.playRecall();
+            showToast('已全部撤回並還原至本回合開始狀態', 'info');
             renderBoardAndRack(state.roomData, true);
+
+            // 3. 執行全模式飛牌動畫：桌面上新打出的牌齊飛回手牌架，原本被拆動的牌滑回原位！
+            animateBoardDiff(prevBoardCopy, state.workingBoard, prevRectMap, rackRect, rackRect);
+
+            // 4. 若在線上模式，同步通知其他觀戰者我也按了撤回
+            broadcastLiveDraftIfNeeded(true);
         });
+
+        function prepareNextTurnPassPlay(room, nextTurnIndex, actionSummary) {
+            if (net.mode !== 'passplay') return;
+            const nextPlayer = room.players[nextTurnIndex];
+            if (nextPlayer && !nextPlayer.isBot) {
+                state.awaitingPassConfirm = true;
+                state.lastPassMsg = actionSummary;
+            } else {
+                state.awaitingPassConfirm = false;
+            }
+        }
 
         $('btn-confirm-turn').addEventListener('click', async () => {
             if (!getIsMyTurn()) return;
             const room = state.roomData;
-            const controlledUid = getControlledPlayerUid(room);
-            const me = room.players.find(p => p.uid === controlledUid);
+            const viewerUid = getActiveViewerUid();
+            const me = room.players.find(p => p.uid === viewerUid);
 
             const playedCount = state.turnSnapshot.hand.length - state.workingHand.length;
             if (playedCount <= 0) {
@@ -2869,6 +3236,7 @@
             const nonEmptyGroups = state.workingBoard
                 .filter(g => g.tiles.length > 0)
                 .map(g => ({ ...g, tiles: autoSortMeldGroup(g.tiles) }));
+
             let newMeldsScore = 0;
 
             for (const grp of nonEmptyGroups) {
@@ -2901,36 +3269,41 @@
             }
 
             sfx.playSuccess();
+            clearTimeout(state.draftSyncTimer);
             const isWin = state.workingHand.length === 0;
             const nextTurnIndex = (room.turnIndex + 1) % room.players.length;
+            const actionMsg = `✔ ${me.name} 確定打出了 ${playedCount} 張牌`;
 
             if (isWin) {
-                const updatedHands = { ...room.hands, [controlledUid]: state.workingHand };
+                const updatedHands = { ...room.hands, [viewerUid]: state.workingHand };
                 const tempPlayers = room.players.map(p =>
-                    p.uid === controlledUid ? { ...p, hasMelded: true, handCount: 0 } : p
+                    p.uid === viewerUid ? { ...p, hasMelded: true, handCount: 0 } : p
                 );
-                const scoredPlayers = calculateFinalScores(tempPlayers, updatedHands, controlledUid);
+                const scoredPlayers = calculateFinalScores(tempPlayers, updatedHands, viewerUid);
                 const scoredMap = {};
                 scoredPlayers.forEach(p => { scoredMap[p.uid] = p; });
 
                 await patchRoomState(room.roomId, {
                     status: 'finished',
                     board: nonEmptyGroups,
-                    [`hands.${controlledUid}`]: state.workingHand,
+                    liveDraft: null,
+                    [`hands.${viewerUid}`]: state.workingHand,
                     players: scoredMap,
-                    winnerId: controlledUid,
+                    winnerId: viewerUid,
                     lastActionMsg: `🎉 ${me.name} 喊出 RUMMIKUB 獲得勝利！`
                 });
             } else {
+                prepareNextTurnPassPlay(room, nextTurnIndex, actionMsg);
                 await patchRoomState(room.roomId, {
                     board: nonEmptyGroups,
-                    [`hands.${controlledUid}`]: state.workingHand,
-                    [`players.${controlledUid}.hasMelded`]: true,
-                    [`players.${controlledUid}.handCount`]: state.workingHand.length,
+                    liveDraft: null,
+                    [`hands.${viewerUid}`]: state.workingHand,
+                    [`players.${viewerUid}.hasMelded`]: true,
+                    [`players.${viewerUid}.handCount`]: state.workingHand.length,
                     turnIndex: nextTurnIndex,
                     turnNumber: room.turnNumber + 1,
                     turnStartedAt: Date.now(),
-                    lastActionMsg: `${me.name} 打出了 ${playedCount} 張牌`
+                    lastActionMsg: actionMsg
                 });
             }
         });
@@ -2949,88 +3322,141 @@
 
         async function drawPenaltyAndPass(drawCount, isTimeout) {
             const room = state.roomData;
-            const controlledUid = getControlledPlayerUid(room);
-            const me = room.players.find(p => p.uid === controlledUid);
+            const viewerUid = getActiveViewerUid();
+            const me = room.players.find(p => p.uid === viewerUid);
+
+            // 若有把牌放上桌面又按抽牌結束，先播放全部撤回飛牌動畫
+            const prevRectMap = captureAllTileRects();
+            const prevBoardCopy = JSON.parse(JSON.stringify(state.workingBoard || []));
+            const restoredBoard = JSON.parse(JSON.stringify(state.turnSnapshot.board));
+            if (computeBoardSignature(prevBoardCopy) !== computeBoardSignature(restoredBoard)) {
+                animateBoardDiff(prevBoardCopy, restoredBoard, prevRectMap, getRackRect(), getRackRect());
+            }
 
             const deckCopy = [...(room.deck || [])];
             const restoredHand = JSON.parse(JSON.stringify(state.turnSnapshot.hand));
-            const restoredBoard = JSON.parse(JSON.stringify(state.turnSnapshot.board));
 
             const drawn = deckCopy.splice(0, Math.min(drawCount, deckCopy.length));
             restoredHand.push(...drawn);
             const finalHand = state.autoSortEnabled ? sortTilesArray(restoredHand, state.sortMode) : restoredHand;
 
             if (!isTimeout) sfx.playDraw();
+            clearTimeout(state.draftSyncTimer);
 
             const nextTurnIndex = (room.turnIndex + 1) % room.players.length;
+            const actionMsg = isTimeout
+                ? `⏱️ ${me.name} 回合超時，罰抽 ${drawn.length} 張牌`
+                : `${me.name} 抽了 1 張牌並結束回合`;
+
+            prepareNextTurnPassPlay(room, nextTurnIndex, actionMsg);
 
             await patchRoomState(room.roomId, {
                 board: restoredBoard,
+                liveDraft: null,
                 deck: deckCopy,
-                [`hands.${controlledUid}`]: finalHand,
-                [`players.${controlledUid}.handCount`]: finalHand.length,
+                [`hands.${viewerUid}`]: finalHand,
+                [`players.${viewerUid}.handCount`]: finalHand.length,
                 turnIndex: nextTurnIndex,
                 turnNumber: room.turnNumber + 1,
                 turnStartedAt: Date.now(),
-                lastActionMsg: isTimeout
-                    ? `⏱️ ${me.name} 回合超時，罰抽 ${drawn.length} 張牌`
-                    : (drawn.length > 0 ? `${me.name} 抽了 1 張牌並結束回合` : `牌庫已空，${me.name} 跳過本回合`)
+                lastActionMsg: actionMsg
             });
+
+            if (net.mode !== 'passplay' && drawn.length > 0) {
+                setTimeout(() => {
+                    drawn.forEach((t, idx) => {
+                        const targetEl = document.querySelector(`#player-rack .rummi-tile[data-tile-id="${t.id}"]`);
+                        if (!targetEl) return;
+                        flyTileGhost({
+                            tile: t,
+                            fromRect: getDeckRect(),
+                            toRect: targetEl.getBoundingClientRect(),
+                            duration: 340,
+                            delay: idx * 70
+                        });
+                    });
+                }, 40);
+            }
         }
 
         // ==========================================
-        // 10. 宗師級全域回溯求解器與多難度 AI 機器人引擎
+        // 10. 宗師級全域回溯重組引擎與多難度 AI 決策系統
         // ==========================================
-        function generateCandidateMeldsFromPool(poolTiles) {
+        function generateAllValidMeldsFromPool(poolTiles) {
             const melds = [];
             const jokers = poolTiles.filter(t => t.isJoker);
             const normals = poolTiles.filter(t => !t.isJoker);
 
-            // A. 同數字異色群組 (3 或 4 張)
+            // 1. 生成所有合法群組 (Group: 3 或 4 張同數字異色)
             for (let num = 1; num <= 13; num++) {
-                const byColor = {};
-                normals.filter(t => t.number === num).forEach(t => {
-                    if (!byColor[t.color]) byColor[t.color] = t;
-                });
-                const distinct = Object.values(byColor);
-                if (distinct.length >= 3) {
-                    melds.push(autoSortMeldGroup(distinct.slice(0, 3)));
-                    if (distinct.length === 4) {
-                        melds.push(autoSortMeldGroup(distinct));
-                        for (let skip = 0; skip < 4; skip++) {
-                            melds.push(autoSortMeldGroup(distinct.filter((_, i) => i !== skip)));
+                const sameNum = normals.filter(t => t.number === num);
+                if (sameNum.length + jokers.length < 3) continue;
+
+                const byColor = { red: [], blue: [], yellow: [], black: [] };
+                sameNum.forEach(t => byColor[t.color].push(t));
+                const distinctReps = COLORS.map(c => byColor[c][0]).filter(Boolean);
+
+                if (distinctReps.length >= 3) {
+                    const n = distinctReps.length;
+                    for (let mask = 1; mask < (1 << n); mask++) {
+                        const chosen = [];
+                        for (let bit = 0; bit < n; bit++) {
+                            if (mask & (1 << bit)) chosen.push(distinctReps[bit]);
+                        }
+                        if (chosen.length >= 3) {
+                            melds.push({ tiles: autoSortMeldGroup(chosen), points: num * chosen.length });
                         }
                     }
                 }
-                if (distinct.length >= 2 && jokers.length >= 1) {
-                    melds.push(autoSortMeldGroup([distinct[0], distinct[1], jokers[0]]));
+
+                if (jokers.length >= 1 && distinctReps.length >= 2) {
+                    for (let i = 0; i < distinctReps.length; i++) {
+                        for (let j = i + 1; j < distinctReps.length; j++) {
+                            const combo = [distinctReps[i], distinctReps[j], jokers[0]];
+                            melds.push({ tiles: autoSortMeldGroup(combo), points: num * 3 });
+                            if (distinctReps.length >= 3) {
+                                for (let k = j + 1; k < distinctReps.length; k++) {
+                                    const combo4 = [distinctReps[i], distinctReps[j], distinctReps[k], jokers[0]];
+                                    melds.push({ tiles: autoSortMeldGroup(combo4), points: num * 4 });
+                                }
+                            }
+                        }
+                    }
                 }
             }
 
-            // B. 同色連續順子 (3～6 張，含百搭補位)
+            // 2. 生成所有合法順子 (Run: 同色連續 3~6 張，支援百搭補位)
             for (const color of COLORS) {
-                const cTiles = normals.filter(t => t.color === color).sort((a, b) => a.number - b.number);
+                const sameColor = normals.filter(t => t.color === color);
+                if (sameColor.length + jokers.length < 3) continue;
+
                 const byNum = {};
-                cTiles.forEach(t => { if (!byNum[t.number]) byNum[t.number] = t; });
+                sameColor.forEach(t => {
+                    if (!byNum[t.number]) byNum[t.number] = t;
+                });
 
                 for (let start = 1; start <= 11; start++) {
-                    for (let len = 3; len <= Math.min(6, 14 - start); len++) {
-                        const combo = [];
-                        let jokersUsed = 0;
-                        let possible = true;
-                        for (let offset = 0; offset < len; offset++) {
-                            const targetNum = start + offset;
-                            if (byNum[targetNum]) {
-                                combo.push(byNum[targetNum]);
-                            } else if (jokersUsed < jokers.length) {
-                                combo.push(jokers[jokersUsed++]);
+                    const maxLen = Math.min(6, 14 - start);
+                    for (let len = 3; len <= maxLen; len++) {
+                        let missingCount = 0;
+                        const runTiles = [];
+                        let pointsSum = 0;
+                        for (let num = start; num < start + len; num++) {
+                            if (byNum[num]) {
+                                runTiles.push(byNum[num]);
+                                pointsSum += num;
                             } else {
-                                possible = false;
-                                break;
+                                missingCount++;
+                                if (missingCount <= jokers.length) {
+                                    runTiles.push(jokers[missingCount - 1]);
+                                    pointsSum += num;
+                                } else {
+                                    break;
+                                }
                             }
                         }
-                        if (possible && combo.some(t => !t.isJoker)) {
-                            melds.push(autoSortMeldGroup(combo));
+                        if (runTiles.length === len && missingCount < len) {
+                            melds.push({ tiles: autoSortMeldGroup(runTiles), points: pointsSum });
                         }
                     }
                 }
@@ -3039,392 +3465,181 @@
             return melds;
         }
 
-        function solveFullPoolDFS(boardGroups, handTiles, maxMs = 95) {
+        function solveFullPoolDFS(boardGroups, handTiles, timeBudgetMs = 80) {
+            const startTime = performance.now();
             const boardTiles = [];
             boardGroups.forEach(g => (g.tiles || []).forEach(t => boardTiles.push(t)));
-            if (boardTiles.length === 0 || boardTiles.length + handTiles.length > 42) return null;
+            const allTiles = [...boardTiles, ...handTiles];
 
-            const mustUseIds = new Set(boardTiles.map(t => t.id));
+            if (allTiles.length > 48) return null;
+
+            const requiredIds = new Set(boardTiles.map(t => t.id));
             const handIdSet = new Set(handTiles.map(t => t.id));
-            const allPool = [...boardTiles, ...handTiles];
-
-            const allCandidates = generateCandidateMeldsFromPool(allPool);
-            if (allCandidates.length === 0) return null;
+            const candidateMelds = generateAllValidMeldsFromPool(allTiles);
+            if (candidateMelds.length === 0) return null;
 
             const tileToMelds = new Map();
-            allPool.forEach(t => tileToMelds.set(t.id, []));
-            allCandidates.forEach((m, idx) => {
-                m.forEach(t => tileToMelds.get(t.id)?.push(idx));
+            allTiles.forEach(t => tileToMelds.set(t.id, []));
+
+            candidateMelds.forEach((m, idx) => {
+                m.handCount = m.tiles.filter(t => handIdSet.has(t.id)).length;
+                m.tiles.forEach(t => {
+                    const arr = tileToMelds.get(t.id);
+                    if (arr) arr.push(idx);
+                });
             });
 
-            for (const reqId of mustUseIds) {
-                if ((tileToMelds.get(reqId)?.length || 0) === 0) return null;
+            for (const reqId of requiredIds) {
+                if ((tileToMelds.get(reqId) || []).length === 0) {
+                    return null;
+                }
             }
 
-            const startTime = performance.now();
-            let bestHandUsedCount = 0;
-            let bestSolution = null;
+            candidateMelds.forEach(m => {
+                m.scoreWeight = m.handCount * 20 + m.tiles.length;
+            });
+            for (const arr of tileToMelds.values()) {
+                arr.sort((a, b) => candidateMelds[b].scoreWeight - candidateMelds[a].scoreWeight);
+            }
 
-            function backtrack(usedIds, currentMelds, handUsedCount) {
-                if (performance.now() - startTime > maxMs) return;
+            const usedTileIds = new Set();
+            const chosenMeldIndices = [];
+            let bestSolution = null;
+            let bestHandPlayedCount = 0;
+            let nodesVisited = 0;
+
+            function dfs() {
+                nodesVisited++;
+                if ((nodesVisited & 63) === 0 && performance.now() - startTime > timeBudgetMs) {
+                    return;
+                }
 
                 let nextReqId = null;
                 let minOptions = Infinity;
-                for (const reqId of mustUseIds) {
-                    if (!usedIds.has(reqId)) {
-                        const opts = (tileToMelds.get(reqId) || []).filter(mIdx =>
-                            allCandidates[mIdx].every(t => !usedIds.has(t.id))
-                        );
-                        if (opts.length === 0) return;
-                        if (opts.length < minOptions) {
-                            minOptions = opts.length;
+                for (const reqId of requiredIds) {
+                    if (!usedTileIds.has(reqId)) {
+                        const opts = tileToMelds.get(reqId) || [];
+                        let validCount = 0;
+                        for (let i = 0; i < opts.length; i++) {
+                            const m = candidateMelds[opts[i]];
+                            if (m.tiles.every(t => !usedTileIds.has(t.id))) validCount++;
+                        }
+                        if (validCount === 0) return;
+                        if (validCount < minOptions) {
+                            minOptions = validCount;
                             nextReqId = reqId;
                         }
                     }
                 }
 
-                if (!nextReqId) {
-                    if (handUsedCount > bestHandUsedCount) {
-                        bestHandUsedCount = handUsedCount;
-                        bestSolution = [...currentMelds];
+                if (nextReqId === null) {
+                    let currentHandUsed = 0;
+                    for (const id of usedTileIds) {
+                        if (handIdSet.has(id)) currentHandUsed++;
                     }
-                    // 嘗試用剩餘未使用的手牌再追加獨立牌組
-                    const remHand = handTiles.filter(t => !usedIds.has(t.id));
-                    if (remHand.length >= 3) {
-                        const extraMelds = findBestMeldsFromHand(remHand, 'hard');
-                        const extraCount = extraMelds.reduce((s, m) => s + m.length, 0);
-                        if (handUsedCount + extraCount > bestHandUsedCount) {
-                            bestHandUsedCount = handUsedCount + extraCount;
-                            bestSolution = [...currentMelds, ...extraMelds];
+                    if (currentHandUsed > bestHandPlayedCount) {
+                        bestHandPlayedCount = currentHandUsed;
+                        bestSolution = [...chosenMeldIndices];
+                    }
+
+                    let bestBonusIdx = -1;
+                    let bestBonusHand = 0;
+                    for (let i = 0; i < candidateMelds.length; i++) {
+                        const m = candidateMelds[i];
+                        if (m.handCount > bestBonusHand && m.tiles.every(t => !usedTileIds.has(t.id))) {
+                            bestBonusHand = m.handCount;
+                            bestBonusIdx = i;
                         }
+                    }
+                    if (bestBonusIdx !== -1) {
+                        const bonusMeld = candidateMelds[bestBonusIdx];
+                        bonusMeld.tiles.forEach(t => usedTileIds.add(t.id));
+                        chosenMeldIndices.push(bestBonusIdx);
+                        dfs();
+                        chosenMeldIndices.pop();
+                        bonusMeld.tiles.forEach(t => usedTileIds.delete(t.id));
                     }
                     return;
                 }
 
-                const validMeldIndices = (tileToMelds.get(nextReqId) || [])
-                    .filter(mIdx => allCandidates[mIdx].every(t => !usedIds.has(t.id)))
-                    .sort((a, b) => {
-                        const ha = allCandidates[a].filter(t => handIdSet.has(t.id)).length;
-                        const hb = allCandidates[b].filter(t => handIdSet.has(t.id)).length;
-                        return hb - ha;
-                    });
+                const options = tileToMelds.get(nextReqId) || [];
+                for (let i = 0; i < options.length; i++) {
+                    const mIdx = options[i];
+                    const meld = candidateMelds[mIdx];
+                    if (meld.tiles.some(t => usedTileIds.has(t.id))) continue;
 
-                for (const mIdx of validMeldIndices) {
-                    if (performance.now() - startTime > maxMs) break;
-                    const meld = allCandidates[mIdx];
-                    let addedHand = 0;
-                    meld.forEach(t => {
-                        usedIds.add(t.id);
-                        if (handIdSet.has(t.id)) addedHand++;
-                    });
-                    currentMelds.push(meld);
-
-                    backtrack(usedIds, currentMelds, handUsedCount + addedHand);
-
-                    currentMelds.pop();
-                    meld.forEach(t => usedIds.delete(t.id));
+                    meld.tiles.forEach(t => usedTileIds.add(t.id));
+                    chosenMeldIndices.push(mIdx);
+                    dfs();
+                    chosenMeldIndices.pop();
+                    meld.tiles.forEach(t => usedTileIds.delete(t.id));
                 }
             }
 
-            backtrack(new Set(), [], 0);
-            if (!bestSolution || bestHandUsedCount <= 0) return null;
+            dfs();
 
-            const finalUsedAll = new Set();
-            bestSolution.forEach(m => m.forEach(t => finalUsedAll.add(t.id)));
-            for (const reqId of mustUseIds) {
-                if (!finalUsedAll.has(reqId)) return null;
-            }
+            if (!bestSolution || bestHandPlayedCount <= 0) return null;
 
-            return {
-                board: bestSolution.map((tiles, i) => ({
-                    id: `grp_gm_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 5)}`,
-                    tiles: autoSortMeldGroup(tiles)
-                })),
-                remainingHand: handTiles.filter(t => !finalUsedAll.has(t.id)),
-                playedCount: bestHandUsedCount
-            };
+            const newBoard = bestSolution.map((mIdx, idx) => ({
+                id: `grp_gm_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 5)}`,
+                tiles: autoSortMeldGroup(candidateMelds[mIdx].tiles)
+            }));
+            const remainingHand = handTiles.filter(t => !usedTileIds.has(t.id));
+            return { newBoard, remainingHand, playedCount: bestHandPlayedCount };
         }
 
-        async function executeBotTurn(room, botPlayer) {
-            if (!room || room.status !== 'playing') return;
+        function findBestOpeningMelds(hand) {
+            const candidates = generateAllValidMeldsFromPool(hand);
+            if (candidates.length === 0) return [];
+            candidates.sort((a, b) => b.points - a.points);
 
-            const computeBotNextRaw = (rawRoom) => {
-                if (!rawRoom || rawRoom.status !== 'playing') return undefined;
-                if (rawRoom.turnNumber !== room.turnNumber || rawRoom.turnIndex !== room.turnIndex) {
-                    return undefined;
+            let bestSet = [];
+            let bestScore = 0;
+            let bestTileCount = 0;
+            const usedIds = new Set();
+            const current = [];
+
+            function search(idx, scoreSum, tileCount) {
+                if (scoreSum >= 30) {
+                    if (tileCount > bestTileCount || (tileCount === bestTileCount && scoreSum > bestScore)) {
+                        bestScore = scoreSum;
+                        bestTileCount = tileCount;
+                        bestSet = current.map(m => m.tiles);
+                    }
+                } else if (bestScore < 30 && scoreSum > bestScore) {
+                    bestScore = scoreSum;
+                    bestTileCount = tileCount;
+                    bestSet = current.map(m => m.tiles);
                 }
+                if (idx >= candidates.length || current.length >= 4) return;
 
-                const difficulty = (rawRoom.settings && rawRoom.settings.aiDifficulty) || 'normal';
-                const playersArr = Object.values(rawRoom.players || {}).sort((a, b) => (a.seatOrder ?? 0) - (b.seatOrder ?? 0));
-                const botHand = JSON.parse(JSON.stringify((rawRoom.hands && rawRoom.hands[botPlayer.uid]) || []));
-                let board = JSON.parse(JSON.stringify(rawRoom.board || []));
-                const deck = [...(rawRoom.deck || [])];
-
-                const foundMelds = findBestMeldsFromHand(botHand, difficulty);
-                const totalPoints = foundMelds.reduce((sum, m) => sum + validateMeld(m).points, 0);
-                const canPlay = foundMelds.length > 0 && (botPlayer.hasMelded || totalPoints >= 30);
-                const nextTurnIndex = (rawRoom.turnIndex + 1) % playersArr.length;
-
-                if (canPlay) {
-                    const usedIds = new Set();
-                    foundMelds.forEach(m => {
-                        m.forEach(t => usedIds.add(t.id));
-                        board.push({
-                            id: 'grp_bot_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-                            tiles: autoSortMeldGroup(m)
-                        });
-                    });
-
-                    let remainingHand = botHand.filter(t => !usedIds.has(t.id));
-                    let totalPlayed = usedIds.size;
-
-                    if (difficulty !== 'easy' && remainingHand.length > 0) {
-                        const ext = tryExtendOrSplitBoard(board, remainingHand, difficulty);
-                        totalPlayed += (remainingHand.length - ext.hand.length);
-                        board = ext.board;
-                        remainingHand = ext.hand;
-                    }
-
-                    const isWin = remainingHand.length === 0;
-                    const updatedHands = { ...(rawRoom.hands || {}), [botPlayer.uid]: remainingHand };
-                    const updatedPlayersMap = { ...(rawRoom.players || {}) };
-                    updatedPlayersMap[botPlayer.uid] = {
-                        ...updatedPlayersMap[botPlayer.uid],
-                        hasMelded: true,
-                        handCount: remainingHand.length
-                    };
-
-                    if (isWin) {
-                        const scoredList = calculateFinalScores(Object.values(updatedPlayersMap), updatedHands, botPlayer.uid);
-                        scoredList.forEach(p => { updatedPlayersMap[p.uid] = p; });
-                        return {
-                            ...rawRoom,
-                            status: 'finished',
-                            board,
-                            hands: updatedHands,
-                            players: updatedPlayersMap,
-                            winnerId: botPlayer.uid,
-                            updatedAt: Date.now(),
-                            lastActionMsg: `🤖 ${botPlayer.name} 出完所有牌獲得勝利！`
-                        };
-                    }
-
-                    return {
-                        ...rawRoom,
-                        board,
-                        hands: updatedHands,
-                        players: updatedPlayersMap,
-                        turnIndex: nextTurnIndex,
-                        turnNumber: rawRoom.turnNumber + 1,
-                        turnStartedAt: Date.now(),
-                        updatedAt: Date.now(),
-                        lastActionMsg: `🤖 ${botPlayer.name} 打出了 ${totalPlayed} 張牌`
-                    };
-                }
-
-                // 已破冰時嘗試接牌、拆解或宗師級全域回溯重組
-                if (botPlayer.hasMelded && board.length > 0 && difficulty !== 'easy') {
-                    if (difficulty === 'grandmaster') {
-                        const gmResult = solveFullPoolDFS(board, botHand, 95);
-                        if (gmResult && gmResult.playedCount > 0) {
-                            const isWin = gmResult.remainingHand.length === 0;
-                            const updatedHands = { ...(rawRoom.hands || {}), [botPlayer.uid]: gmResult.remainingHand };
-                            const updatedPlayersMap = { ...(rawRoom.players || {}) };
-                            updatedPlayersMap[botPlayer.uid] = {
-                                ...updatedPlayersMap[botPlayer.uid],
-                                handCount: gmResult.remainingHand.length
-                            };
-
-                            if (isWin) {
-                                const scoredList = calculateFinalScores(Object.values(updatedPlayersMap), updatedHands, botPlayer.uid);
-                                scoredList.forEach(p => { updatedPlayersMap[p.uid] = p; });
-                                return {
-                                    ...rawRoom,
-                                    status: 'finished',
-                                    board: gmResult.board,
-                                    hands: updatedHands,
-                                    players: updatedPlayersMap,
-                                    winnerId: botPlayer.uid,
-                                    updatedAt: Date.now(),
-                                    lastActionMsg: `👑 ${botPlayer.name} 全域重組後獲勝！`
-                                };
-                            }
-
-                            return {
-                                ...rawRoom,
-                                board: gmResult.board,
-                                hands: updatedHands,
-                                players: updatedPlayersMap,
-                                turnIndex: nextTurnIndex,
-                                turnNumber: rawRoom.turnNumber + 1,
-                                turnStartedAt: Date.now(),
-                                updatedAt: Date.now(),
-                                lastActionMsg: `👑 ${botPlayer.name} 施展全域重組打出了 ${gmResult.playedCount} 張牌`
-                            };
-                        }
-                    }
-
-                    const initialHandCount = botHand.length;
-                    const ext = tryExtendOrSplitBoard(board, botHand, difficulty);
-                    const playedCount = initialHandCount - ext.hand.length;
-
-                    if (playedCount > 0) {
-                        const isWin = ext.hand.length === 0;
-                        const updatedHands = { ...(rawRoom.hands || {}), [botPlayer.uid]: ext.hand };
-                        const updatedPlayersMap = { ...(rawRoom.players || {}) };
-                        updatedPlayersMap[botPlayer.uid] = {
-                            ...updatedPlayersMap[botPlayer.uid],
-                            handCount: ext.hand.length
-                        };
-
-                        if (isWin) {
-                            const scoredList = calculateFinalScores(Object.values(updatedPlayersMap), updatedHands, botPlayer.uid);
-                            scoredList.forEach(p => { updatedPlayersMap[p.uid] = p; });
-                            return {
-                                ...rawRoom,
-                                status: 'finished',
-                                board: ext.board,
-                                hands: updatedHands,
-                                players: updatedPlayersMap,
-                                winnerId: botPlayer.uid,
-                                updatedAt: Date.now(),
-                                lastActionMsg: `🤖 ${botPlayer.name} 獲勝！`
-                            };
-                        }
-
-                        return {
-                            ...rawRoom,
-                            board: ext.board,
-                            hands: updatedHands,
-                            players: updatedPlayersMap,
-                            turnIndex: nextTurnIndex,
-                            turnNumber: rawRoom.turnNumber + 1,
-                            turnStartedAt: Date.now(),
-                            updatedAt: Date.now(),
-                            lastActionMsg: `🤖 ${botPlayer.name} 延伸並打出了 ${playedCount} 張牌`
-                        };
-                    }
-                }
-
-                // 無法出牌則抽 1 張牌
-                const drawn = deck.splice(0, Math.min(1, deck.length));
-                botHand.push(...drawn);
-                const updatedHands = { ...(rawRoom.hands || {}), [botPlayer.uid]: botHand };
-                const updatedPlayersMap = { ...(rawRoom.players || {}) };
-                updatedPlayersMap[botPlayer.uid] = {
-                    ...updatedPlayersMap[botPlayer.uid],
-                    handCount: botHand.length
-                };
-
-                return {
-                    ...rawRoom,
-                    deck,
-                    hands: updatedHands,
-                    players: updatedPlayersMap,
-                    turnIndex: nextTurnIndex,
-                    turnNumber: rawRoom.turnNumber + 1,
-                    turnStartedAt: Date.now(),
-                    updatedAt: Date.now(),
-                    lastActionMsg: drawn.length > 0 ? `🤖 ${botPlayer.name} 抽了 1 張牌` : `🤖 牌庫已空，${botPlayer.name} 跳過回合`
-                };
-            };
-
-            if (net.mode === 'cloud' && fbDb && room.roomId) {
-                await fbDb.ref(`rooms/${room.roomId}`).transaction((currentRaw) => {
-                    return computeBotNextRaw(currentRaw);
-                }).catch(() => {});
-            } else {
-                const nextRaw = computeBotNextRaw(room);
-                if (nextRaw) {
-                    const normalized = normalizeRoomSnapshot(nextRaw);
-                    state.roomData = normalized;
-                    handleRoomUpdate(normalized);
-                }
-            }
-        }
-
-        function tryExtendOrSplitBoard(boardGroups, handTiles, difficulty) {
-            const board = JSON.parse(JSON.stringify(boardGroups));
-            const hand = [...handTiles];
-            let progress = true;
-
-            while (progress && hand.length > 0) {
-                progress = false;
-
-                for (let i = 0; i < hand.length; i++) {
-                    const candidate = hand[i];
-                    for (const grp of board) {
-                        const tryMerged = autoSortMeldGroup([...grp.tiles, candidate]);
-                        if (validateMeld(tryMerged).valid) {
-                            grp.tiles = tryMerged;
-                            hand.splice(i, 1);
-                            progress = true;
-                            break;
-                        }
-                    }
-                    if (progress) break;
-                }
-                if (progress) continue;
-
-                if (difficulty === 'hard' || difficulty === 'grandmaster') {
-                    for (let gIdx = 0; gIdx < board.length; gIdx++) {
-                        const grp = board[gIdx];
-                        const info = validateMeld(grp.tiles);
-                        if (!info.valid) continue;
-
-                        if (info.type === 'group' && grp.tiles.length === 4) {
-                            for (let tIdx = 0; tIdx < grp.tiles.length; tIdx++) {
-                                const stolen = grp.tiles[tIdx];
-                                const rem3 = grp.tiles.filter((_, idx) => idx !== tIdx);
-                                if (!validateMeld(rem3).valid) continue;
-                                const testPool = [...hand, stolen];
-                                const newMelds = findBestMeldsFromHand(testPool, difficulty);
-                                if (newMelds.some(m => m.some(x => x.id === stolen.id))) {
-                                    const chosen = newMelds.find(m => m.some(x => x.id === stolen.id));
-                                    grp.tiles = autoSortMeldGroup(rem3);
-                                    board.push({
-                                        id: 'grp_split_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-                                        tiles: autoSortMeldGroup(chosen)
-                                    });
-                                    const usedIds = new Set(chosen.map(x => x.id));
-                                    for (let h = hand.length - 1; h >= 0; h--) {
-                                        if (usedIds.has(hand[h].id)) hand.splice(h, 1);
-                                    }
-                                    progress = true;
-                                    break;
-                                }
-                            }
-                        } else if (info.type === 'run' && grp.tiles.length >= 6) {
-                            const left3 = grp.tiles.slice(0, 3);
-                            const rightRest = grp.tiles.slice(3);
-                            if (validateMeld(left3).valid && validateMeld(rightRest).valid) {
-                                grp.tiles = left3;
-                                board.push({
-                                    id: 'grp_cut_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-                                    tiles: rightRest
-                                });
-                                progress = true;
-                            }
-                        }
-                        if (progress) break;
-                    }
+                for (let i = idx; i < candidates.length; i++) {
+                    const m = candidates[i];
+                    if (m.tiles.some(t => usedIds.has(t.id))) continue;
+                    m.tiles.forEach(t => usedIds.add(t.id));
+                    current.push(m);
+                    search(i + 1, scoreSum + m.points, tileCount + m.tiles.length);
+                    current.pop();
+                    m.tiles.forEach(t => usedIds.delete(t.id));
                 }
             }
 
-            return { board, hand };
+            search(0, 0, 0);
+            return bestSet;
         }
 
-        function findBestMeldsFromHand(hand, difficulty = 'normal') {
+        function findBestMeldsFromHand(hand, aiLevel = 'grandmaster') {
+            if (aiLevel === 'hard' || aiLevel === 'grandmaster') {
+                return findBestOpeningMelds(hand);
+            }
+
             const available = [...hand];
             const melds = [];
 
-            // 1. 尋找同數字異色群組 (3~4 張)
             for (let num = 13; num >= 1; num--) {
                 const sameNum = available.filter(t => !t.isJoker && t.number === num);
                 const byColor = {};
-                sameNum.forEach(t => {
-                    if (!byColor[t.color]) byColor[t.color] = t;
-                });
+                sameNum.forEach(t => { if (!byColor[t.color]) byColor[t.color] = t; });
                 const uniqueTiles = Object.values(byColor);
                 if (uniqueTiles.length >= 3) {
                     melds.push(autoSortMeldGroup(uniqueTiles));
@@ -3432,24 +3647,18 @@
                     for (let i = available.length - 1; i >= 0; i--) {
                         if (ids.has(available[i].id)) available.splice(i, 1);
                     }
-                    if (difficulty === 'easy') return melds;
+                    if (aiLevel === 'easy') return melds;
                 }
             }
 
-            // 2. 尋找同色連續順子 (3 張以上)
             for (const color of COLORS) {
                 let keepSearching = true;
                 while (keepSearching) {
                     keepSearching = false;
-                    const colorTiles = available
-                        .filter(t => !t.isJoker && t.color === color)
-                        .sort((a, b) => a.number - b.number);
-
+                    const colorTiles = available.filter(t => !t.isJoker && t.color === color).sort((a, b) => a.number - b.number);
                     const uniqueSeq = [];
                     colorTiles.forEach(t => {
-                        if (uniqueSeq.length === 0 || uniqueSeq[uniqueSeq.length - 1].number !== t.number) {
-                            uniqueSeq.push(t);
-                        }
+                        if (uniqueSeq.length === 0 || uniqueSeq[uniqueSeq.length - 1].number !== t.number) uniqueSeq.push(t);
                     });
 
                     let currentRun = [];
@@ -3468,36 +3677,235 @@
                         for (let i = available.length - 1; i >= 0; i--) {
                             if (ids.has(available[i].id)) available.splice(i, 1);
                         }
-                        if (difficulty === 'easy') return melds;
+                        if (aiLevel === 'easy') return melds;
                         keepSearching = true;
                     }
                 }
             }
+            return melds;
+        }
 
-            // 3. 大師/宗師 AI：利用手牌百搭牌補位組成高分順子或群組
-            if (difficulty === 'hard' || difficulty === 'grandmaster') {
-                const jokers = available.filter(t => t.isJoker);
-                if (jokers.length > 0) {
-                    for (const color of COLORS) {
-                        const cTiles = available.filter(t => !t.isJoker && t.color === color).sort((a, b) => a.number - b.number);
-                        for (let i = 0; i < cTiles.length - 1; i++) {
-                            if (cTiles[i + 1].number - cTiles[i].number === 2) {
-                                const joker = jokers.pop();
-                                const combo = autoSortMeldGroup([cTiles[i], joker, cTiles[i + 1]]);
-                                melds.push(combo);
-                                const used = new Set(combo.map(x => x.id));
-                                for (let k = available.length - 1; k >= 0; k--) {
-                                    if (used.has(available[k].id)) available.splice(k, 1);
+        async function executeBotTurn(room, botPlayer) {
+            try {
+                if (!room || room.status !== 'playing') return;
+                const aiLevel = (room.settings && room.settings.aiLevel) || 'grandmaster';
+
+                const computeBotNextRaw = (rawRoom) => {
+                    if (!rawRoom || rawRoom.status !== 'playing') return undefined;
+                    if (rawRoom.turnNumber !== room.turnNumber || rawRoom.turnIndex !== room.turnIndex) {
+                        return undefined;
+                    }
+
+                    const normalized = normalizeRoomSnapshot(rawRoom);
+                    const playersArr = normalized.players;
+                    const botHand = JSON.parse(JSON.stringify((normalized.hands && normalized.hands[botPlayer.uid]) || []));
+                    const board = JSON.parse(JSON.stringify(normalized.board || [])).map(g => ({
+                        ...g,
+                        tiles: autoSortMeldGroup(g.tiles || [])
+                    }));
+                    const deck = [...(normalized.deck || [])];
+                    const nextTurnIndex = (rawRoom.turnIndex + 1) % playersArr.length;
+
+                    const finalizeBotWin = (finalBoard, finalHands, finalPlayersMap, msg) => {
+                        const scoredList = calculateFinalScores(Object.values(finalPlayersMap), finalHands, botPlayer.uid);
+                        scoredList.forEach(p => { finalPlayersMap[p.uid] = p; });
+                        return {
+                            ...rawRoom,
+                            status: 'finished',
+                            board: finalBoard,
+                            liveDraft: null,
+                            hands: finalHands,
+                            players: finalPlayersMap,
+                            winnerId: botPlayer.uid,
+                            updatedAt: Date.now(),
+                            lastActionMsg: msg
+                        };
+                    };
+
+                    // 1. 宗師級 / 大師級全域牌池回溯重組引擎（已破冰後啟動）
+                    if ((aiLevel === 'grandmaster' || aiLevel === 'hard') && botPlayer.hasMelded && board.length > 0 && botHand.length > 0) {
+                        const budget = aiLevel === 'grandmaster' ? 95 : 35;
+                        const solved = solveFullPoolDFS(board, botHand, budget);
+                        if (solved && solved.playedCount > 0) {
+                            const updatedHands = { ...(normalized.hands || {}), [botPlayer.uid]: solved.remainingHand };
+                            const updatedPlayersMap = { ...(normalized.playersMap || {}) };
+                            updatedPlayersMap[botPlayer.uid] = {
+                                ...updatedPlayersMap[botPlayer.uid],
+                                hasMelded: true,
+                                handCount: solved.remainingHand.length
+                            };
+                            if (solved.remainingHand.length === 0) {
+                                return finalizeBotWin(solved.newBoard, updatedHands, updatedPlayersMap, `👑 ${botPlayer.name} 施展全域重組出完所有牌獲勝！`);
+                            }
+                            return {
+                                ...rawRoom,
+                                board: solved.newBoard,
+                                liveDraft: null,
+                                hands: updatedHands,
+                                players: updatedPlayersMap,
+                                turnIndex: nextTurnIndex,
+                                turnNumber: rawRoom.turnNumber + 1,
+                                turnStartedAt: Date.now(),
+                                updatedAt: Date.now(),
+                                lastActionMsg: `👑 ${botPlayer.name} 施展全域重組打出了 ${solved.playedCount} 張牌`
+                            };
+                        }
+                    }
+
+                    // 2. 尋找手中獨立合法牌組打出
+                    const foundMelds = findBestMeldsFromHand(botHand, aiLevel);
+                    const totalPoints = foundMelds.reduce((sum, m) => sum + validateMeld(m).points, 0);
+                    const canPlay = foundMelds.length > 0 && (botPlayer.hasMelded || totalPoints >= 30);
+
+                    if (canPlay) {
+                        const usedIds = new Set();
+                        foundMelds.forEach(m => {
+                            m.forEach(t => usedIds.add(t.id));
+                            board.push({
+                                id: 'grp_bot_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                                tiles: autoSortMeldGroup(m)
+                            });
+                        });
+
+                        const remainingHand = botHand.filter(t => !usedIds.has(t.id));
+                        const updatedHands = { ...(normalized.hands || {}), [botPlayer.uid]: remainingHand };
+                        const updatedPlayersMap = { ...(normalized.playersMap || {}) };
+                        updatedPlayersMap[botPlayer.uid] = {
+                            ...updatedPlayersMap[botPlayer.uid],
+                            hasMelded: true,
+                            handCount: remainingHand.length
+                        };
+
+                        if (remainingHand.length === 0) {
+                            return finalizeBotWin(board, updatedHands, updatedPlayersMap, `🤖 ${botPlayer.name} 出完所有牌獲得勝利！`);
+                        }
+
+                        return {
+                            ...rawRoom,
+                            board,
+                            liveDraft: null,
+                            hands: updatedHands,
+                            players: updatedPlayersMap,
+                            turnIndex: nextTurnIndex,
+                            turnNumber: rawRoom.turnNumber + 1,
+                            turnStartedAt: Date.now(),
+                            updatedAt: Date.now(),
+                            lastActionMsg: `🤖 ${botPlayer.name} 打出了 ${usedIds.size} 張牌`
+                        };
+                    }
+
+                    // 3. 嘗試接牌延伸桌面牌組（標準難度以上）
+                    let appendedCount = 0;
+                    if (aiLevel !== 'easy' && botPlayer.hasMelded && board.length > 0) {
+                        let keepAppending = true;
+                        while (keepAppending) {
+                            keepAppending = false;
+                            for (let i = 0; i < botHand.length; i++) {
+                                const candidate = botHand[i];
+                                let matched = false;
+                                for (const grp of board) {
+                                    const tryEnd = autoSortMeldGroup([...grp.tiles, candidate]);
+                                    if (validateMeld(tryEnd).valid) {
+                                        grp.tiles = tryEnd;
+                                        botHand.splice(i, 1);
+                                        appendedCount++;
+                                        matched = true;
+                                        keepAppending = true;
+                                        break;
+                                    }
                                 }
-                                break;
+                                if (matched) break;
                             }
                         }
-                        if (jokers.length === 0) break;
+                    }
+
+                    if (appendedCount > 0) {
+                        const updatedHands = { ...(normalized.hands || {}), [botPlayer.uid]: botHand };
+                        const updatedPlayersMap = { ...(normalized.playersMap || {}) };
+                        updatedPlayersMap[botPlayer.uid] = {
+                            ...updatedPlayersMap[botPlayer.uid],
+                            handCount: botHand.length
+                        };
+
+                        if (botHand.length === 0) {
+                            return finalizeBotWin(board, updatedHands, updatedPlayersMap, `🤖 ${botPlayer.name} 獲勝！`);
+                        }
+
+                        return {
+                            ...rawRoom,
+                            board,
+                            liveDraft: null,
+                            hands: updatedHands,
+                            players: updatedPlayersMap,
+                            turnIndex: nextTurnIndex,
+                            turnNumber: rawRoom.turnNumber + 1,
+                            turnStartedAt: Date.now(),
+                            updatedAt: Date.now(),
+                            lastActionMsg: `🤖 ${botPlayer.name} 延伸了 ${appendedCount} 張牌至桌面`
+                        };
+                    }
+
+                    // 4. 無法出牌則從牌庫抽 1 張牌
+                    const drawn = deck.splice(0, Math.min(1, deck.length));
+                    botHand.push(...drawn);
+                    const updatedHands = { ...(normalized.hands || {}), [botPlayer.uid]: botHand };
+                    const updatedPlayersMap = { ...(normalized.playersMap || {}) };
+                    updatedPlayersMap[botPlayer.uid] = {
+                        ...updatedPlayersMap[botPlayer.uid],
+                        handCount: botHand.length
+                    };
+
+                    return {
+                        ...rawRoom,
+                        deck,
+                        liveDraft: null,
+                        hands: updatedHands,
+                        players: updatedPlayersMap,
+                        turnIndex: nextTurnIndex,
+                        turnNumber: rawRoom.turnNumber + 1,
+                        turnStartedAt: Date.now(),
+                        updatedAt: Date.now(),
+                        lastActionMsg: drawn.length > 0 ? `🤖 ${botPlayer.name} 抽了 1 張牌` : `🤖 ${botPlayer.name} 無牌可抽並跳過回合`
+                    };
+                };
+
+                if (net.mode === 'passplay') {
+                    const nextIdx = (room.turnIndex + 1) % room.players.length;
+                    const nextP = room.players[nextIdx];
+                    if (nextP && !nextP.isBot) {
+                        state.awaitingPassConfirm = true;
+                        state.lastPassMsg = `${botPlayer.name} 已完成回合，請接過裝置`;
                     }
                 }
-            }
 
-            return melds;
+                if (net.mode === 'cloud' && fbDb && room.roomId) {
+                    await fbDb.ref(`rooms/${room.roomId}`).transaction((currentRaw) => {
+                        return computeBotNextRaw(currentRaw);
+                    }).catch(() => {});
+                } else {
+                    const baseRaw = {
+                        ...room,
+                        players: JSON.parse(JSON.stringify(room.playersMap || {}))
+                    };
+                    delete baseRaw.playersMap;
+                    const nextRaw = computeBotNextRaw(baseRaw);
+                    if (nextRaw) {
+                        const normalized = normalizeRoomSnapshot(nextRaw);
+                        state.roomData = normalized;
+                        handleRoomUpdate(normalized);
+                    }
+                }
+            } catch (err) {
+                console.error('AI turn fallback error:', err);
+                const nextTurnIndex = (room.turnIndex + 1) % room.players.length;
+                await patchRoomState(room.roomId, {
+                    liveDraft: null,
+                    turnIndex: nextTurnIndex,
+                    turnNumber: room.turnNumber + 1,
+                    turnStartedAt: Date.now(),
+                    lastActionMsg: `🤖 ${botPlayer.name} 跳過回合`
+                });
+            }
         }
 
         // ==========================================
@@ -3508,7 +3916,7 @@
             const roundDeltas = {};
 
             players.forEach(p => {
-                if (p.uid === winnerId) return;
+                if (!p || !p.uid || p.uid === winnerId) return;
                 const rem = hands[p.uid] || [];
                 const penalty = rem.reduce((sum, t) => sum + (t.isJoker ? 30 : t.number), 0);
                 roundDeltas[p.uid] = -penalty;
@@ -3535,6 +3943,7 @@
 
             const sorted = [...room.players].sort((a, b) => (b.lastDelta || 0) - (a.lastDelta || 0));
             sorted.forEach(p => {
+                if (!p || !p.uid || !p.name) return;
                 const isWinner = p.uid === room.winnerId;
                 const remCount = (room.hands?.[p.uid] || []).length;
                 const delta = p.lastDelta || 0;
@@ -3561,7 +3970,7 @@
         $('btn-close-rules-bottom').addEventListener('click', () => $('rules-modal').classList.add('hidden'));
 
         $('btn-hint-move').addEventListener('click', () => {
-            const melds = findBestMeldsFromHand(state.workingHand, 'hard');
+            const melds = findBestMeldsFromHand(state.workingHand, 'grandmaster');
             if (!melds || melds.length === 0) {
                 sfx.playError();
                 showToast('目前手牌尚未湊齊 3 張以上的順子或群組喔！', 'info');
@@ -3588,18 +3997,19 @@
         });
 
         function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
             return String(str).replace(/[&<>"']/g, m => ({
                 '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
             }[m]));
         }
 
+        // 啟動初始化
         (async function bootstrapApp() {
             try {
                 const savedName = localStorage.getItem(PLAYER_NAME_KEY);
                 if (savedName) $('player-name-input').value = savedName;
             } catch (e) {}
 
-            renderPassPlaySeats();
             updateSortButtonsUI();
 
             let urlRoomCode = null;
