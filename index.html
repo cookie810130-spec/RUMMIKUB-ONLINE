@@ -193,44 +193,6 @@
             }
         }
 
-        /* 單張牌快速撤回小按鈕（僅顯示在自己本回合新打出的牌左上角） */
-        .tile-recall-btn {
-            position: absolute;
-            top: -5px;
-            left: -5px;
-            width: 14px;
-            height: 14px;
-            border-radius: 999px;
-            background: #ef4444;
-            color: #ffffff;
-            font-size: 9px;
-            font-weight: 900;
-            line-height: 1;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
-            border: 1px solid #fecaca;
-            z-index: 30;
-            cursor: pointer;
-            transition: transform 0.12s ease, background-color 0.12s ease;
-        }
-
-        .tile-recall-btn:hover {
-            transform: scale(1.2);
-            background: #dc2626;
-        }
-
-        @media (min-width: 768px) {
-            .tile-recall-btn {
-                top: -6px;
-                left: -6px;
-                width: 18px;
-                height: 18px;
-                font-size: 11px;
-            }
-        }
-
         /* 【核心視覺區分】對手「嘗試排牌中（Drafting）」的虛影呼吸特效 */
         @keyframes draftPulse {
             0%, 100% {
@@ -783,7 +745,7 @@
             <!-- 新建牌組放置引導區 -->
             <div id="new-group-dropzone" class="mt-1.5 md:mt-2.5 border-2 border-dashed border-amber-400/45 hover:border-amber-300 bg-[#07241c]/90 hover:bg-amber-400/15 backdrop-blur-sm rounded-xl p-1.5 md:p-2.5 text-center transition cursor-pointer shrink-0 shadow-lg">
                 <span class="text-[11px] md:text-sm text-amber-200/95 font-bold">
-                    ＋ 拖曳至此，或「選取手牌後點擊此處」建立新牌組（點牌上 ↩ 可單張撤回）
+                    ＋ 拖曳至此，或「選取手牌後點擊此處」建立新牌組（點選桌面新牌後點牌架可撤回）
                 </span>
             </div>
         </main>
@@ -902,7 +864,7 @@
                 • <span class="text-amber-300 font-bold">順子 (Run)</span>：同顏色、數字連續的 3～13 張牌，放入後自動由小到大排列並讓百搭牌補位。<br>
                 • <span class="text-amber-300 font-bold">群組 (Group)</span>：同數字、花色互異的 3 或 4 張牌，自動依紅、藍、黃、黑排序。</p>
                 <p><strong class="text-white">3. 單張撤回與全部撤回：</strong><br>
-                • 本回合新打出的牌右上角有<span class="text-emerald-400 font-bold">綠點</span>、左上角有紅色 <span class="text-rose-400 font-bold">↩</span> 鈕，點擊即可單張飛回手牌架；或點擊「↺ 全部撤回」將整回合操作飛回還原。</p>
+                • 本回合新打出的牌右上角有<span class="text-emerald-400 font-bold">綠點</span>標記，點選該牌後再點擊下方手牌架（或直接拖曳回牌架）即可單張飛回手牌；或點擊「↺ 全部撤回」將整回合操作飛回還原。</p>
                 <p><strong class="text-white">4. 破冰規則（≥ 30 分）：</strong><br>
                 首次出牌必須<strong>只用自己手牌</strong>組成合法牌組，且點數總和<strong>至少 30 分</strong>。破冰後即可自由拆解重組桌面所有牌組。</p>
                 <p><strong class="text-white">5. 雲端即時觀戰試排：</strong><br>
@@ -2759,20 +2721,6 @@
                         <span class="tile-dot" style="background-color: var(--color-${tile.color});"></span>
                     </div>
                 `;
-            }
-
-            // 【單張撤回快捷按鈕】如果是自己本回合剛從手牌打出的牌，加上左上角一鍵撤回小紅鈕 ↩
-            if (isFromHand && getIsMyTurn()) {
-                const recallBtn = document.createElement('button');
-                recallBtn.type = 'button';
-                recallBtn.className = 'tile-recall-btn';
-                recallBtn.title = '單張撤回手牌架';
-                recallBtn.textContent = '↩';
-                recallBtn.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    recallSpecificBoardTileToHand(tile.id, groupId);
-                });
-                el.appendChild(recallBtn);
             }
 
             el.addEventListener('click', (e) => {
