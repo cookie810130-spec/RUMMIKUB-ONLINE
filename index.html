@@ -2559,8 +2559,8 @@
                     && room.liveDraft
                     && room.liveDraft.turnNumber === room.turnNumber
                     && room.liveDraft.actorUid === activePlayer?.uid
-                    && Array.isArray(room.liveDraft.board);
-
+                    && Array.isArray(room.liveDraft.draftHandIds)
+                    && room.liveDraft.draftHandIds.length > 0;
                 const displayBoardSource = hasActiveLiveDraft ? room.liveDraft.board : (room.board || []);
                 state.workingBoard = JSON.parse(JSON.stringify(displayBoardSource)).map(g => ({
                     ...g,
@@ -2635,6 +2635,12 @@
                     if (left > 0 && left <= 5) sfx.playTick();
                 } else {
                     $('turn-timer').className = 'font-num font-bold text-sm md:text-base text-emerald-400';
+                }
+
+                // 防卡死看門狗：若目前輪到 AI 且超過 4 秒仍未動作，自動重新喚醒執行
+                const activeP = room.players[room.turnIndex];
+                if (elapsed >= 4 && elapsed % 4 === 0 && activeP && activeP.isBot && shouldICoordinateBotTurn(room)) {
+                    executeBotTurn(room, activeP);
                 }
 
                 if (left === 0) {
@@ -3639,13 +3645,17 @@
                 const aiLevel = (room.settings && room.settings.aiLevel) || 'grandmaster';
 
                 const computeBotNextRaw = (rawRoom) => {
-                    if (!rawRoom || rawRoom.status !== 'playing') return undefined;
+                    // Firebase transaction 首次本地快取評估可能為 null，必須回傳 null 讓 SDK 向伺服器拉取真實資料
+                    if (rawRoom === null) return null;
+                    if (!rawRoom || typeof rawRoom !== 'object' || rawRoom.status !== 'playing') return undefined;
                     if (rawRoom.turnNumber !== room.turnNumber || rawRoom.turnIndex !== room.turnIndex) {
                         return undefined;
                     }
 
                     const normalized = normalizeRoomSnapshot(rawRoom);
                     const playersArr = normalized.players;
+                    if (!playersArr || playersArr.length === 0) return undefined;
+
                     const botHand = JSON.parse(JSON.stringify((normalized.hands && normalized.hands[botPlayer.uid]) || []));
                     const board = JSON.parse(JSON.stringify(normalized.board || [])).map(g => ({
                         ...g,
@@ -3827,9 +3837,19 @@
                 }
 
                 if (net.mode === 'cloud' && fbDb && room.roomId) {
-                    await fbDb.ref(`rooms/${room.roomId}`).transaction((currentRaw) => {
+                    const txResult = await fbDb.ref(`rooms/${room.roomId}`).transaction((currentRaw) => {
                         return computeBotNextRaw(currentRaw);
-                    }).catch(() => {});
+                    }, undefined, false).catch(() => null);
+
+                    // 若交易因併發衝突未成功提交且仍輪到同一位 AI，自動延遲重試一次
+                    if ((!txResult || !txResult.committed) && state.roomData && state.roomData.turnNumber === room.turnNumber) {
+                        clearTimeout(state.botTimeout);
+                        state.botTimeout = setTimeout(() => {
+                            if (state.roomData && state.roomData.turnNumber === room.turnNumber) {
+                                executeBotTurn(state.roomData, botPlayer);
+                            }
+                        }, 600);
+                    }
                 } else {
                     const baseRaw = {
                         ...room,
